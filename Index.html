@@ -1,0 +1,2125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>تطبيق: ذِكر</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #050a14;
+      --bg-card: rgba(13, 24, 44, 0.84);
+      --border: rgba(56, 189, 248, 0.2);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --gold: #d4a359;
+      --danger: #f43f5e;
+      --violet: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Cairo', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 15% 0%, rgba(56, 189, 248, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.12) 0%, transparent 45%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 96px;
+      overflow-x: hidden;
+    }
+
+    .bidi-isolate { unicode-bidi: isolate; }
+
+    #net-toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      z-index: 1200;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      max-width: 92vw;
+      width: max-content;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    #net-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    #live-news-banner {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-26px);
+      z-index: 1250;
+      background: linear-gradient(135deg, rgba(190, 18, 60, 0.96), rgba(136, 19, 55, 0.96));
+      border: 1px solid rgba(253, 164, 175, 0.55);
+      color: #fff1f2;
+      padding: 11px 16px;
+      border-radius: 16px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      max-width: 92vw;
+      width: 390px;
+      text-align: right;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      box-shadow: 0 14px 34px rgba(190, 18, 60, 0.35);
+      cursor: pointer;
+    }
+    #live-news-banner.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+
+    #auth-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: radial-gradient(circle at 50% 15%, rgba(56, 189, 248, 0.2) 0%, transparent 52%), #040811;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    #auth-gate.unlocked { display: none; }
+
+    .gate-card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(13, 23, 42, 0.92);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 22px;
+    }
+    .gate-logo {
+      width: 68px; height: 68px; margin: 0 auto 10px; border-radius: 22px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(212, 163, 89, 0.22));
+      border: 1px solid rgba(212, 163, 89, 0.45);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.9rem; font-weight: 900; color: #f8fafc;
+    }
+    .gate-title {
+      text-align: center; font-size: 2rem; font-weight: 900;
+      background: linear-gradient(90deg, #fff, #7dd3fc, #fde68a);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .gate-sub { text-align: center; font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; }
+    .mode-switch {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: rgba(2, 6, 23, 0.75); padding: 5px; border-radius: 14px;
+      margin-bottom: 16px; border: 1px solid var(--border);
+    }
+    .mode-tab { padding: 9px; border-radius: 10px; border: none; background: transparent; color: var(--muted); font-weight: 800; font-size: 0.86rem; cursor: pointer; }
+    .mode-tab.active { background: linear-gradient(135deg, var(--cyan), var(--emerald)); color: #04101d; }
+    .gender-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .gender-choice { padding: 9px; border-radius: 12px; border: 1px solid var(--border); background: rgba(4, 10, 22, 0.85); color: var(--muted); font-weight: 800; font-size: 0.84rem; cursor: pointer; }
+    .gender-choice.active { border-color: var(--cyan); background: rgba(56, 189, 248, 0.16); color: #fff; }
+    .forgot-link-btn { background: none; border: none; color: #7dd3fc; font-size: 0.8rem; font-weight: 800; text-decoration: underline; cursor: pointer; display: block; margin: 10px auto 0; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 50; backdrop-filter: blur(16px);
+      background: rgba(5, 10, 20, 0.88); border-bottom: 1px solid var(--border);
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand-top { display: flex; align-items: center; gap: 8px; font-size: 1.16rem; font-weight: 900; }
+    .pulse-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
+    .pulse-dot.offline { background: var(--gold); box-shadow: 0 0 12px var(--gold); }
+    .user-chip { background: var(--bg-card); border: 1px solid var(--border); color: var(--text); padding: 6px 14px; border-radius: 999px; font-size: 0.84rem; font-weight: 800; cursor: pointer; user-select: none; }
+
+    .container { max-width: 480px; margin: 0 auto; padding: 16px; }
+    .view { display: none; animation: fadeSlide 0.25s ease; }
+    .view.active { display: block; }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .panel { background: var(--bg-card); backdrop-filter: blur(14px); border: 1px solid var(--border); border-radius: 22px; padding: 18px; margin-bottom: 14px; }
+    .daily-target-card { background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(16, 185, 129, 0.1)); border: 1px solid rgba(56, 189, 248, 0.32); border-radius: 18px; padding: 12px 14px; margin-bottom: 16px; }
+    .daily-target-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .daily-target-title { font-size: 0.84rem; font-weight: 900; color: #e0f2fe; }
+
+    .zekr-switcher { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+    .arrow-btn { width: 42px; height: 42px; border-radius: 14px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04); color: var(--text); font-size: 1.15rem; font-weight: 800; cursor: pointer; }
+    .zekr-current { flex: 1; text-align: center; font-size: 1.25rem; font-weight: 900; }
+
+    .count-hero { text-align: center; margin-bottom: 18px; }
+    .count-label { font-size: 0.82rem; color: var(--muted); font-weight: 700; }
+    .count-big { font-size: 4rem; font-weight: 900; line-height: 1.15; background: linear-gradient(180deg, #ffffff 25%, #38bdf8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+    .tap-circle {
+      width: 156px; height: 156px; border-radius: 50%; margin: 0 auto 18px;
+      border: 2px solid rgba(56, 189, 248, 0.65);
+      background: radial-gradient(circle at 35% 30%, #38bdf8, #0284c7);
+      color: #fff; font-size: 1.35rem; font-weight: 900;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: 0 12px 36px rgba(56, 189, 248, 0.3); cursor: pointer; transition: transform 0.1s ease;
+    }
+    .tap-circle:active { transform: scale(0.93); }
+    .tap-circle small { font-size: 0.74rem; font-weight: 600; opacity: 0.92; margin-top: 2px; }
+
+    .btn { width: 100%; padding: 12px 16px; border-radius: 14px; border: none; font-size: 0.88rem; font-weight: 800; cursor: pointer; transition: 0.18s; text-decoration: none; display: inline-block; text-align: center; }
+    .btn:active { transform: scale(0.98); }
+    .btn-future { background: linear-gradient(135deg, var(--cyan), var(--emerald)); color: #04101d; }
+    .btn-ghost { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); color: var(--text); }
+    .btn-gold { background: linear-gradient(135deg, #eab308, #ca8a04); color: #090d16; }
+    .btn-violet { background: linear-gradient(135deg, #a855f7, #6366f1); color: #fff; }
+    .btn-sm { width: auto; padding: 6px 12px; font-size: 0.76rem; border-radius: 10px; flex-shrink: 0; }
+
+    .status-note { text-align: center; font-size: 0.78rem; color: var(--muted); margin-top: 8px; margin-bottom: 14px; min-height: 20px; }
+
+    .streak-top { display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+    .streak-left { display: flex; align-items: center; gap: 10px; }
+    .fire-box { width: 48px; height: 48px; border-radius: 16px; background: rgba(212, 163, 89, 0.16); border: 1px solid rgba(212, 163, 89, 0.38); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+    .clock-badge { font-size: 0.78rem; font-weight: 800; color: #fde68a; background: rgba(212, 163, 89, 0.15); padding: 6px 10px; border-radius: 10px; }
+
+    .goal-item { display: flex; align-items: center; justify-content: space-between; padding: 11px 4px; border-bottom: 1px solid var(--border); gap: 10px; }
+    .goal-item:last-child { border-bottom: none; }
+    .goal-title { font-size: 0.94rem; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .bar-bg { height: 6px; background: rgba(255, 255, 255, 0.08); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--emerald)); border-radius: 99px; transition: width 0.25s ease; }
+
+    .mini-ctrl { width: 36px; height: 36px; border-radius: 11px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.05); color: var(--text); font-weight: 900; cursor: pointer; }
+    .mini-ctrl.add { background: var(--emerald); color: #041911; border: none; }
+    .add-grid { display: grid; grid-template-columns: 1.4fr 0.8fr auto; gap: 8px; margin: 14px 0; }
+
+    .pills-bar { display: flex; flex-wrap: wrap; gap: 6px; background: rgba(2, 6, 23, 0.65); padding: 5px; border-radius: 14px; margin-bottom: 12px; border: 1px solid var(--border); }
+    .pill-btn { flex: 1; min-width: 72px; padding: 8px 6px; border-radius: 10px; border: none; background: transparent; color: var(--muted); font-size: 0.73rem; font-weight: 800; cursor: pointer; }
+    .pill-btn.active { background: linear-gradient(135deg, var(--cyan), var(--emerald)); color: #04101d; }
+
+    .stream-row { padding: 14px 4px; border-bottom: 1px solid var(--border); }
+    .stream-row:last-child { border-bottom: none; }
+    .row-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; }
+    .row-src { font-size: 0.76rem; color: var(--cyan); font-weight: 700; }
+    .row-text { font-size: 0.98rem; font-weight: 700; line-height: 1.9; }
+    .row-egypt { margin-top: 8px; font-size: 0.86rem; color: #cbd5e1; line-height: 1.75; padding-right: 10px; border-right: 2px solid var(--gold); }
+
+    .add-lib-box { background: rgba(2, 6, 23, 0.65); border: 1px dashed rgba(56, 189, 248, 0.4); border-radius: 16px; padding: 12px; margin-bottom: 14px; }
+    .salawat-card-box { background: rgba(212, 163, 89, 0.1); border: 1px solid rgba(212, 163, 89, 0.42); border-radius: 18px; padding: 16px; text-align: center; }
+
+    .news-card { background: rgba(2, 6, 23, 0.68); border: 1px solid rgba(244, 63, 94, 0.35); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+    .news-badge { display: inline-block; background: rgba(244, 63, 94, 0.18); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.4); padding: 2px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; margin-bottom: 6px; }
+    .reactions-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+    .react-chip { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); color: var(--text); padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 800; cursor: pointer; }
+    .react-chip.picked { background: rgba(56, 189, 248, 0.24); border-color: var(--cyan); }
+
+    .day-block { border-bottom: 1px solid var(--border); }
+    .day-block:last-child { border-bottom: none; }
+    .day-btn { width: 100%; background: none; border: none; color: var(--text); padding: 15px 4px; display: flex; justify-content: space-between; align-items: center; font-size: 1rem; font-weight: 800; cursor: pointer; }
+    .day-drawer { display: none; padding: 4px 8px 16px; }
+    .day-drawer.open { display: block; }
+    .d-line { display: flex; justify-content: space-between; padding: 5px 0; font-size: 0.88rem; color: var(--muted); }
+    .d-line strong { color: var(--text); }
+    .d-total { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); display: flex; justify-content: space-between; font-weight: 900; color: var(--cyan); margin-bottom: 12px; }
+
+    .leader-item { display: flex; justify-content: space-between; align-items: center; padding: 9px 8px; border-bottom: 1px solid var(--border); font-size: 0.88rem; border-radius: 12px; margin-bottom: 4px; }
+    .leader-item:last-child { border-bottom: none; }
+    .leader-item.is-me { background: linear-gradient(90deg, rgba(234, 179, 8, 0.2), rgba(56, 189, 248, 0.18)); border: 1px solid rgba(250, 204, 21, 0.7); box-shadow: 0 0 16px rgba(250, 204, 21, 0.25); }
+    .me-tag { background: #facc15; color: #090d16; font-size: 0.68rem; font-weight: 900; padding: 1px 7px; border-radius: 999px; margin-right: 6px; }
+    .pos-badge { display: inline-flex; align-items: center; justify-content: center; width: 25px; height: 25px; border-radius: 8px; background: rgba(255, 255, 255, 0.08); font-weight: 900; font-size: 0.78rem; margin-left: 8px; }
+    .pos-1 { background: #eab308; color: #090d16; }
+    .pos-2 { background: #e2e8f0; color: #090d16; }
+    .pos-3 { background: #d97706; color: #fff; }
+
+    input, select, textarea { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border); background: rgba(4, 10, 22, 0.88); color: var(--text); font-size: 0.88rem; outline: none; }
+    .gap-b { margin-bottom: 10px; }
+
+    .set-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; font-weight: 700; gap: 10px; }
+    .set-item:last-child { border-bottom: none; }
+    .tgl { width: 46px; height: 26px; border-radius: 99px; background: rgba(255, 255, 255, 0.14); border: none; position: relative; cursor: pointer; flex-shrink: 0; }
+    .tgl::after { content: ''; position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: 0.2s; }
+    .tgl.on { background: var(--emerald); }
+    .tgl.on::after { right: 23px; }
+
+    .stars-row { display: flex; justify-content: center; gap: 8px; margin: 10px 0; }
+    .star-btn { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); border-radius: 12px; padding: 8px 11px; font-size: 1.25rem; cursor: pointer; color: var(--muted); }
+    .star-btn.active { background: rgba(234, 179, 8, 0.2); border-color: #eab308; color: #facc15; }
+
+    .transfer-nav-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .pay-card-box { background: linear-gradient(145deg, rgba(15, 23, 42, 0.96), rgba(14, 116, 144, 0.25)); border: 1px solid rgba(56, 189, 248, 0.38); border-radius: 20px; padding: 16px; margin-bottom: 12px; }
+    .pay-card-box.nbe { background: linear-gradient(145deg, rgba(6, 78, 59, 0.92), rgba(212, 163, 89, 0.22)); border-color: rgba(212, 163, 89, 0.45); }
+    .copy-field-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: rgba(2, 6, 23, 0.68); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; margin-bottom: 9px; }
+    .copy-field-meta { flex: 1; min-width: 0; }
+    .copy-field-label { font-size: 0.74rem; color: var(--muted); font-weight: 700; }
+    .copy-field-val { font-size: 0.88rem; font-weight: 800; color: #fff; word-break: break-all; direction: ltr; text-align: right; }
+    .ip-link { color: #38bdf8; font-weight: 800; text-decoration: underline; word-break: break-all; font-size: 0.82rem; }
+
+    .admin-user-card { background: rgba(2, 6, 23, 0.65); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .admin-edit-box { background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.35); border-radius: 16px; padding: 12px; margin-top: 12px; }
+    .perm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0 12px; }
+    .perm-item { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 700; background: rgba(2, 6, 23, 0.55); border: 1px solid var(--border); padding: 7px 9px; border-radius: 10px; }
+
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.88); backdrop-filter: blur(8px); z-index: 900; align-items: center; justify-content: center; padding: 16px; }
+    .modal-backdrop.show { display: flex; }
+    .modal-sheet { background: #0b1424; border: 1px solid var(--border); border-radius: 22px; padding: 16px; max-width: 410px; width: 100%; max-height: 92vh; overflow-y: auto; }
+    .card-preview-img { width: 100%; border-radius: 16px; margin-bottom: 10px; border: 1px solid rgba(212, 163, 89, 0.35); }
+    .two-btn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .dock { position: fixed; bottom: 0; left: 0; right: 0; backdrop-filter: blur(18px); background: rgba(5, 10, 20, 0.94); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 2px 12px; z-index: 70; }
+    .dock-btn { position: relative; background: none; border: none; color: var(--muted); font-size: 0.66rem; font-weight: 800; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+    .dock-btn span { font-size: 1.02rem; }
+    .dock-btn.active { color: var(--cyan); }
+    .news-count-badge { position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); background: #e11d48; color: #fff; font-size: 0.62rem; font-weight: 900; min-width: 16px; height: 15px; padding: 0 4px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+    .news-count-badge.hidden { display: none; }
+  </style>
+</head>
+<body>
+
+  <div id="net-toast"></div>
+  <div id="live-news-banner" onclick="openBreakingNewsFromBanner()"></div>
+
+  <div id="auth-gate">
+    <div class="gate-card">
+      <div class="gate-logo">ذِ</div>
+      <div class="gate-title">ذِكر</div>
+      <div class="gate-sub">سجّل دخولك أو أنشئ حساباً جديداً — كل حساب له بياناته المستقلة بالكامل</div>
+
+      <div class="mode-switch">
+        <button class="mode-tab active" id="tab-login-mode" onclick="setGateMode('login')">تسجيل دخول</button>
+        <button class="mode-tab" id="tab-signup-mode" onclick="setGateMode('signup')">إنشاء حساب</button>
+      </div>
+
+      <div id="gate-signup-fields" style="display:none;">
+        <div class="gender-row">
+          <button type="button" class="gender-choice active" id="gate-gender-male" onclick="setGateGender('male')">👦 ولد</button>
+          <button type="button" class="gender-choice" id="gate-gender-female" onclick="setGateGender('female')">🧕 أنثى</button>
+        </div>
+        <input type="text" id="gate-name" class="gap-b" placeholder="اسمك الظاهر في التطبيق والترتيب" />
+      </div>
+
+      <input type="email" id="gate-email" class="gap-b" placeholder="البريد الإلكتروني" />
+      <input type="password" id="gate-password" class="gap-b" placeholder="كلمة المرور (6 أحرف فأكثر)" />
+
+      <button class="btn btn-future" id="gate-submit-btn" onclick="submitGateAuth()">تسجيل الدخول</button>
+      <button type="button" class="forgot-link-btn" onclick="openForgotPasswordFlow()">هل نسيت كلمة السر؟</button>
+      <div class="status-note" id="gate-msg" style="margin-bottom:0;"></div>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand-top">
+      <span class="pulse-dot" id="net-dot"></span>
+      <span>تطبيق: ذِكر</span>
+    </div>
+    <button class="user-chip" id="top-user-chip" onclick="handleTopNameClick()">
+      👤 <span id="top-name" class="bidi-isolate">حسابي</span>
+    </button>
+  </header>
+
+  <main class="container">
+    <section id="view-counter" class="view active">
+      <div class="panel">
+        <div class="daily-target-card">
+          <div class="daily-target-top">
+            <span class="daily-target-title">🎯 هدفك اليومي: <strong id="home-daily-goal-num">100</strong></span>
+            <button class="btn btn-ghost btn-sm" onclick="toggleDailyGoalEditor()">تعديل الهدف</button>
+          </div>
+          <div style="font-size:0.78rem; color:var(--muted); margin-bottom:6px;">
+            إجمالي اليوم: <strong id="home-today-done" style="color:var(--cyan);">0</strong> / <strong id="home-goal-sub">100</strong>
+          </div>
+          <div class="bar-bg"><div class="bar-fill" id="home-goal-bar" style="width:0%;"></div></div>
+          <div id="home-goal-editor" style="display:none; margin-top:10px; gap:8px;">
+            <input type="number" id="home-goal-input" min="1" placeholder="اكتب هدفك اليومي الجديد..." />
+            <button class="btn btn-future btn-sm" onclick="saveHomeDailyGoal()">حفظ</button>
+          </div>
+        </div>
+
+        <div class="zekr-switcher">
+          <button class="arrow-btn" onclick="shiftZekr(-1)">→</button>
+          <div class="zekr-current" id="cur-zekr-name">أستغفر الله</div>
+          <button class="arrow-btn" onclick="shiftZekr(1)">←</button>
+        </div>
+
+        <div class="count-hero">
+          <div class="count-label">عدد الذكر</div>
+          <div class="count-big" id="cur-zekr-count">0</div>
+        </div>
+
+        <button class="tap-circle" onclick="tapCount(1)">
+          عدّ
+          <small>اضغط هنا</small>
+        </button>
+
+        <button class="btn btn-ghost" id="voice-btn" onclick="toggleVoiceCount()">🎙️ تشغيل العد بالصوت</button>
+        <div class="status-note" id="voice-msg">انطق الذكر الظاهر بالأعلى بعد تشغيل الصوت</div>
+
+        <button class="btn btn-future" onclick="openFutureCard({ mode: 'counter' })">مشاركة الإنجاز</button>
+      </div>
+    </section>
+
+    <section id="view-streak" class="view">
+      <div class="panel">
+        <div class="streak-top">
+          <div class="streak-left">
+            <div class="fire-box">🔥</div>
+            <div>
+              <div style="font-size:0.78rem; color:var(--muted);" id="streak-label-text">سلسلة الاستريك</div>
+              <div style="font-size:1.3rem; font-weight:900;" id="streak-val">0 يوم 🔥</div>
+            </div>
+          </div>
+          <div class="clock-badge" id="midnight-left">⏳ 00:00</div>
+        </div>
+        <div id="streak-goals"></div>
+        <div class="add-grid">
+          <select id="goal-zekr"></select>
+          <input type="number" id="goal-num" placeholder="العدد" min="1" />
+          <button class="mini-ctrl add" onclick="addGoal()">+</button>
+        </div>
+        <button class="btn btn-gold" onclick="openFutureCard({ mode: 'streak' })">مشاركة الإنجاز</button>
+      </div>
+    </section>
+
+    <section id="view-azkar" class="view">
+      <div class="panel">
+        <div class="pills-bar">
+          <button class="pill-btn active" onclick="switchLib('morning', this)">أذكار الصباح</button>
+          <button class="pill-btn" onclick="switchLib('evening', this)">أذكار المساء</button>
+          <button class="pill-btn" onclick="switchLib('hadith', this)">أحاديث بالمصري</button>
+          <button class="pill-btn" onclick="switchLib('dua', this)">الدعوات</button>
+          <button class="pill-btn" onclick="switchLib('salawat_share', this)">صلي على النبي وذكر غيرك</button>
+        </div>
+        <div id="lib-list"></div>
+      </div>
+    </section>
+
+    <section id="view-days" class="view">
+      <div class="panel">
+        <h2 style="font-size:1.05rem; font-weight:900; margin-bottom:8px;">سجل الأيام</h2>
+        <div id="days-list"></div>
+      </div>
+    </section>
+
+    <section id="view-rank" class="view">
+      <div class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h2 style="font-size:1.02rem; font-weight:900;">🏆 الترتيب العام (1 - 10)</h2>
+          <button class="mini-ctrl" onclick="syncAndRank()">↻</button>
+        </div>
+        <div id="top10-all"></div>
+        <div id="share-gen-rank" style="margin-top:12px; display:none;">
+          <button class="btn btn-gold" onclick="shareRankAchievement('الترتيب العام', generalRankPos)">مشاركة الإنجاز</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 style="font-size:1.02rem; font-weight:900; margin-bottom:10px;">✦ ترتيب كل ذكر (1 - 10)</h2>
+        <select id="zekr-rank-select" class="gap-b" onchange="renderZekrRank()"></select>
+        <div id="top10-zekr"></div>
+        <div id="share-zekr-rank" style="margin-top:12px; display:none;">
+          <button class="btn btn-future" id="zekr-rank-share-btn">مشاركة الإنجاز</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-news" class="view">
+      <div class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h2 style="font-size:1.08rem; font-weight:900; color:#fda4af;">📢 الأخبار العاجلة والتحديثات</h2>
+          <button class="mini-ctrl" onclick="loadBreakingNews()">↻</button>
+        </div>
+        <div id="breaking-news-list"></div>
+      </div>
+    </section>
+
+    <section id="view-charity" class="view">
+      <div class="panel">
+        <div style="text-align:center; padding:6px 0 12px;">
+          <div style="font-size:2rem; margin-bottom:6px;">🌿</div>
+          <h2 style="font-size:1.2rem; font-weight:900; color:#7dd3fc;">تم انشاء التطبيق ليكون</h2>
+        </div>
+        <div class="stream-row">
+          <div class="row-text">صدقة جارية لوجه الله تعالى:</div>
+          <div id="charity-list-container" class="row-egypt" style="border-right-color: var(--cyan);"></div>
+        </div>
+        <div class="stream-row">
+          <div class="row-text">«مَن دَلَّ على خيرٍ فله مثلُ أجرِ فاعلِه» — رواه مسلم</div>
+          <div class="row-egypt">
+            تطبيق «ذِكر» مجاني 100% ومصمم لتسهيل الذكر والمداومة اليومية وفهم الأحاديث والأذكار باللهجة المصرية؛ وكل من يشارك التطبيق ويكون سبباً في ذكر غيره فله مثل أجره بإذن الله.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-account" class="view">
+      <div class="panel">
+        <h2 style="font-size:1.08rem; font-weight:900; margin-bottom:10px;">👤 الحساب</h2>
+        <p style="font-size:0.84rem; color:var(--muted); margin-bottom:8px;">
+          البريد: <strong id="acc-email-text" class="bidi-isolate" style="color:#fff;">غير مسجل</strong> •
+          النوع: <strong id="acc-gender-label" style="color:#fde68a;">ولد</strong> •
+          الحالة: <strong id="acc-sync-state" style="color:var(--emerald);">متصل ومزامن</strong>
+        </p>
+        <input type="text" id="acc-name-edit" class="gap-b" placeholder="الاسم الظاهر في التطبيق والترتيب" />
+        <input type="password" id="acc-new-pass" class="gap-b" placeholder="كلمة مرور جديدة (اختياري - 6 أحرف فأكثر)" />
+        <div class="two-btn gap-b">
+          <button class="btn btn-future" onclick="saveAccountSync()">حفظ وتحديث الحساب</button>
+          <button class="btn btn-ghost" onclick="signOutAccount()">تسجيل الخروج</button>
+        </div>
+        <button class="btn btn-ghost" onclick="flushOfflineQueue(true)">مزامنة العمليات المعلقة</button>
+        <div class="status-note" id="acc-status" style="text-align:right; margin-bottom:0;"></div>
+      </div>
+
+      <div class="panel">
+        <h2 style="font-size:1.04rem; font-weight:900; margin-bottom:8px;">⚙️ الإعدادات وإضافة ذكر</h2>
+        <div class="set-item"><span>الاهتزاز عند العد</span><button id="set-vib" class="tgl on" onclick="flipSetting('vib')"></button></div>
+        <div class="set-item"><span>صوت نقرة خفيفة عند العد</span><button id="set-snd" class="tgl" onclick="flipSetting('snd')"></button></div>
+        <div class="set-item"><span>المزامنة التلقائية مع السيرفر</span><button id="set-sync" class="tgl on" onclick="flipSetting('sync')"></button></div>
+        <div class="set-item"><span>تذكير الهدف اليومي كل 3 ساعات</span><button id="set-rem3h" class="tgl on" onclick="flipSetting('rem3h')"></button></div>
+        <div class="set-item"><span>تنبيه الساعة 11 مساءً لحماية الاستريك</span><button id="set-rem11pm" class="tgl on" onclick="flipSetting('rem11pm')"></button></div>
+        <div class="set-item"><span>إشعارات الأخبار العاجلة على الموبايل</span><button id="set-newsNotif" class="tgl on" onclick="flipSetting('newsNotif')"></button></div>
+        <div class="set-item"><span>تكبير خط الأذكار والأحاديث</span><button id="set-bigFont" class="tgl" onclick="flipSetting('bigFont')"></button></div>
+        <div class="set-item">
+          <span>تصفير أذكار اليوم الحالي</span>
+          <button class="btn btn-ghost btn-sm" style="color:var(--danger); border-color:rgba(244,63,94,0.35);" onclick="clearToday()">تصفير</button>
+        </div>
+        <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+          <div style="font-size:0.88rem; font-weight:800; margin-bottom:8px; color:#7dd3fc;">➕ إضافة ذكر جديد للتطبيق</div>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="custom-zekr-input" placeholder="اكتب الذكر الجديد..." />
+            <button class="btn btn-future btn-sm" onclick="addCustomZekr()">إضافة ذكر</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 style="font-size:1.04rem; font-weight:900; margin-bottom:6px;">⭐ تقييم التطبيق</h2>
+        <div style="font-size:0.78rem; color:var(--muted);">اختر عدد النجوم من 1 إلى 5 واكتب ملاحظتك</div>
+        <div class="stars-row" id="rating-stars-box">
+          <button type="button" class="star-btn" onclick="selectAppRating(1)">★</button>
+          <button type="button" class="star-btn" onclick="selectAppRating(2)">★</button>
+          <button type="button" class="star-btn" onclick="selectAppRating(3)">★</button>
+          <button type="button" class="star-btn" onclick="selectAppRating(4)">★</button>
+          <button type="button" class="star-btn active" onclick="selectAppRating(5)">★</button>
+        </div>
+        <textarea id="app-rating-note" rows="3" class="gap-b" placeholder="اكتب ملاحظتك أو رأيك هنا..."></textarea>
+        <button class="btn btn-gold" onclick="submitAppRating()">إرسال التقييم</button>
+        <div class="status-note" id="rating-status" style="margin-bottom:0;"></div>
+      </div>
+
+      <div class="panel">
+        <h2 style="font-size:1.04rem; font-weight:900; margin-bottom:8px;">💬 تواصل واتساب والإبلاغ</h2>
+        <div class="copy-field-row">
+          <div class="copy-field-meta">
+            <div class="copy-field-label">رقم الواتساب للتواصل</div>
+            <div class="copy-field-val">01274851487</div>
+          </div>
+          <button class="btn btn-future btn-sm" onclick="revealAndBuildWaReport()">عرض وإرسال بلاغ</button>
+        </div>
+        <div id="wa-report-panel" style="display:none; margin-top:10px; background:rgba(2,6,23,0.65); border:1px solid var(--border); border-radius:16px; padding:12px;">
+          <div style="font-size:0.8rem; color:#7dd3fc; font-weight:800; margin-bottom:6px;">الرقم: <span>01274851487</span></div>
+          <label style="font-size:0.76rem; color:var(--muted); display:block; margin-bottom:4px;">اكتب وصف المشكلة باختصار:</label>
+          <input type="text" id="wa-problem-input" class="gap-b" placeholder="اكتب المشكلة هنا..." oninput="refreshWaTemplate()" />
+          <textarea id="wa-template-text" rows="5" class="gap-b" style="resize:vertical;"></textarea>
+          <div class="two-btn">
+            <button class="btn btn-gold" onclick="copyTextValue(document.getElementById('wa-template-text').value, this)">نسخ الرسالة</button>
+            <a class="btn btn-future" id="wa-direct-link" target="_blank" rel="noopener noreferrer">فتح واتساب</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 style="font-size:1.04rem; font-weight:900; margin-bottom:8px;">🚀 نشر التطبيق ودعم التطبيق</h2>
+        <button class="btn btn-future gap-b" onclick="openFutureCard({ mode: 'app' })">مشاركة التطبيق</button>
+        <div class="copy-field-row">
+          <div class="copy-field-meta">
+            <div class="copy-field-label">عنوان InstaPay (IPA)</div>
+            <div class="copy-field-val">moustafafarakha@instapay</div>
+          </div>
+          <button class="btn btn-gold btn-sm" onclick="copyTextValue('moustafafarakha@instapay', this)">نسخ</button>
+        </div>
+        <div class="copy-field-row">
+          <div class="copy-field-meta">
+            <div class="copy-field-label">رابط الدفع المباشر InstaPay</div>
+            <a class="ip-link" href="https://ipn.eg/S/moustafafarakha/instapay/9Vv3jp" target="_blank" rel="noopener noreferrer">https://ipn.eg/S/moustafafarakha/instapay/9Vv3jp</a>
+          </div>
+          <button class="btn btn-gold btn-sm" onclick="copyTextValue('https://ipn.eg/S/moustafafarakha/instapay/9Vv3jp', this)">نسخ</button>
+        </div>
+        <div class="transfer-nav-grid">
+          <button class="btn btn-ghost" onclick="openTransferPage('telda')">💳 بطاقة Telda</button>
+          <button class="btn btn-ghost" onclick="openTransferPage('nbe')">🏦 البنك الأهلي المصري</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-telda" class="view">
+      <div class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h2 style="font-size:1.08rem; font-weight:900;">💳 بيانات التحويل — Telda</h2>
+          <button class="btn btn-ghost btn-sm" onclick="openAccountView()">رجوع</button>
+        </div>
+        <div class="pay-card-box">
+          <div style="font-size:0.8rem; color:#7dd3fc; font-weight:800; margin-bottom:4px;">TELDA MASTERCARD</div>
+          <div style="font-size:1.05rem; font-weight:900; color:#fff;">بيانات التحويل عبر InstaPay أو البطاقة</div>
+        </div>
+        <div class="copy-field-row"><div class="copy-field-meta"><div class="copy-field-label">الاسم المسجل على البطاقة</div><div class="copy-field-val">MENNA ABDELSALAM</div></div><button class="btn btn-future btn-sm" onclick="copyTextValue('MENNA ABDELSALAM', this)">نسخ</button></div>
+        <div class="copy-field-row"><div class="copy-field-meta"><div class="copy-field-label">رقم البطاقة (16 رقم)</div><div class="copy-field-val">5484465534952386</div></div><button class="btn btn-future btn-sm" onclick="copyTextValue('5484465534952386', this)">نسخ</button></div>
+        <div class="copy-field-row"><div class="copy-field-meta"><div class="copy-field-label">تاريخ الانتهاء</div><div class="copy-field-val">05/31</div></div><button class="btn btn-future btn-sm" onclick="copyTextValue('05/31', this)">نسخ</button></div>
+        <div class="copy-field-row"><div class="copy-field-meta"><div class="copy-field-label">عنوان InstaPay البديل السريع</div><div class="copy-field-val">moustafafarakha@instapay</div></div><button class="btn btn-gold btn-sm" onclick="copyTextValue('moustafafarakha@instapay', this)">نسخ</button></div>
+      </div>
+    </section>
+
+    <section id="view-nbe" class="view">
+      <div class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h2 style="font-size:1.08rem; font-weight:900;">🏦 البنك الأهلي المصري (NBE)</h2>
+          <button class="btn btn-ghost btn-sm" onclick="openAccountView()">رجوع</button>
+        </div>
+        <div class="pay-card-box nbe">
+          <div style="font-size:0.8rem; color:#fde68a; font-weight:800; margin-bottom:4px;">NATIONAL BANK OF EGYPT — VISA PREPAID</div>
+          <div style="font-size:1.05rem; font-weight:900; color:#fff;">بيانات التحويل للبطاقة المدفوعة مقدماً</div>
+        </div>
+        <div class="copy-field-row"><div class="copy-field-meta"><div class="copy-field-label">الاسم المسجل على البطاقة</div><div class="copy-field-val">MENA ALLAH ABDELSALA</div></div><button class="btn btn-gold btn-sm" onclick="copyTextValue('MENA ALLAH ABDELSALA', this)">نسخ</button></div>
+        <div class="copy-field-row"><div class="copy-field-meta"><div class="copy-field-label">رقم البطاقة (16 رقم)</div><div class="copy-field-val">4117394951503134</div></div><button class="btn btn-gold btn-sm" onclick="copyTextValue('4117394951503134', this)">نسخ</button></div>
+        <div class="copy-field-row"><div class="copy-field-meta"><div class="copy-field-label">تاريخ الانتهاء</div><div class="copy-field-val">11/26</div></div><button class="btn btn-gold btn-sm" onclick="copyTextValue('11/26', this)">نسخ</button></div>
+        <div class="copy-field-row"><div class="copy-field-meta"><div class="copy-field-label">عنوان InstaPay البديل السريع</div><div class="copy-field-val">moustafafarakha@instapay</div></div><button class="btn btn-future btn-sm" onclick="copyTextValue('moustafafarakha@instapay', this)">نسخ</button></div>
+      </div>
+    </section>
+
+    <section id="view-admin" class="view">
+      <div class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h2 style="font-size:1.08rem; font-weight:900; color:#e9d5ff;">🛡️ لوحة تحكم الأدمن</h2>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-violet btn-sm" id="live-edit-toggle-btn" onclick="toggleGlobalLiveEditMode()">تفعيل</button>
+            <button class="btn btn-ghost btn-sm" onclick="openAccountView()">رجوع</button>
+          </div>
+        </div>
+        <div style="font-size:0.78rem; color:var(--muted); margin-bottom:10px;">
+          اضغط <strong>تفعيل</strong> لتعديل أي نص أو عنصر في التطبيق ويظهر التعديل عند الكل، أو استخدم <strong>تفعيل</strong> بجانب أي إيميل لتعديل بياناته له وحده.
+        </div>
+        <div class="admin-edit-box" style="margin-top:0; margin-bottom:14px;">
+          <div style="font-size:0.9rem; font-weight:900; color:#7dd3fc; margin-bottom:6px;">📡 حالة السيرفر والحدود المجانية</div>
+          <div id="server-quota-meter" style="font-size:0.8rem; color:#e2e8f0; line-height:1.7;"></div>
+        </div>
+        <div class="admin-edit-box" style="margin-top:0; margin-bottom:14px;">
+          <div style="font-size:0.92rem; font-weight:900; color:#fda4af; margin-bottom:8px;">📢 نشر خبر عاجل وإضافة إيموجي تفاعل</div>
+          <input type="text" id="admin-news-title" class="gap-b" placeholder="عنوان الخبر العاجل..." />
+          <textarea id="admin-news-body" rows="2" class="gap-b" placeholder="تفاصيل الخبر العاجل..."></textarea>
+          <input type="text" id="admin-news-custom-emojis" class="gap-b" placeholder="اكتب أي إيموجي تريد إضافته كزر تفاعل (مثال: ❤️‍🩹 🤲 ✨)" />
+          <button class="btn btn-future gap-b" onclick="publishAdminNews()">نشر الخبر العاجل وإرسال إشعار</button>
+          <div id="admin-news-manage-list"></div>
+        </div>
+        <div class="admin-edit-box" style="margin-top:0; margin-bottom:14px;">
+          <div style="font-size:0.92rem; font-weight:900; color:#fde68a; margin-bottom:8px;">🌿 إضافة اسم لهدف التطبيق (تم انشاء التطبيق ليكون)</div>
+          <div style="display:flex; gap:8px; margin-bottom:10px;">
+            <input type="text" id="admin-charity-input" placeholder="مثال: على روح فلان..." />
+            <button class="btn btn-gold btn-sm" onclick="addAdminCharityName()">إضافة</button>
+          </div>
+          <button class="btn btn-ghost btn-sm" style="width:100%;" onclick="resetCharityDefault()">استعادة القائمة الافتراضية</button>
+        </div>
+        <div class="admin-edit-box" style="margin-top:0; margin-bottom:14px;">
+          <div style="font-size:0.92rem; font-weight:900; color:#7dd3fc; margin-bottom:8px;">👑 تعيين أدمن مساعد وتحديد الصلاحيات</div>
+          <input type="email" id="staff-admin-email" class="gap-b" placeholder="البريد الإلكتروني للشخص..." />
+          <input type="text" id="staff-admin-pass" class="gap-b" placeholder="تحديد كلمة مرور له..." />
+          <div class="perm-grid">
+            <label class="perm-item"><input type="checkbox" id="perm-morning" /> إضافة أذكار الصباح</label>
+            <label class="perm-item"><input type="checkbox" id="perm-evening" /> إضافة أذكار المساء</label>
+            <label class="perm-item"><input type="checkbox" id="perm-streak" /> تعديل الاستريك لأي شخص</label>
+            <label class="perm-item"><input type="checkbox" id="perm-news" /> إدارة الأخبار العاجلة</label>
+          </div>
+          <button class="btn btn-gold gap-b" onclick="saveStaffAdminAssignment()">حفظ صلاحيات الأدمن المساعد</button>
+          <div id="staff-admins-list"></div>
+        </div>
+        <div style="font-size:0.92rem; font-weight:900; color:#e9d5ff; margin-bottom:8px;">👥 البحث عن حساب وعرض كلمة السر وتعديله</div>
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+          <input type="text" id="admin-search-input" placeholder="ابحث بالبريد الإلكتروني أو الاسم..." oninput="renderAdminUsersList()" />
+          <button class="mini-ctrl" onclick="loadAllCloudUsersForAdmin()">↻</button>
+        </div>
+        <div id="admin-users-list" style="max-height:220px; overflow-y:auto;"></div>
+        <div id="admin-editor-panel" class="admin-edit-box" style="display:none;">
+          <div style="font-size:0.92rem; font-weight:900; color:#f3e8ff; margin-bottom:6px;">تعديل حساب: <span id="admin-target-label" class="bidi-isolate" style="color:var(--cyan);"></span></div>
+          <div style="font-size:0.8rem; color:#fde68a; margin-bottom:8px;">كلمة السر المسجلة للحساب: <strong id="admin-target-password" class="bidi-isolate" style="color:#fff;"></strong></div>
+          <label style="font-size:0.76rem; color:var(--muted);">اسم الحساب</label><input type="text" id="admin-edit-name" class="gap-b" />
+          <label style="font-size:0.76rem; color:var(--muted);">تغيير كلمة السر للحساب</label><input type="text" id="admin-edit-password" class="gap-b" placeholder="كلمة السر الجديدة..." />
+          <label style="font-size:0.76rem; color:var(--muted);">عدد أيام الاستريك</label><input type="number" id="admin-edit-streak" class="gap-b" min="0" />
+          <div class="two-btn gap-b">
+            <div><label style="font-size:0.76rem; color:var(--muted);">اليوم</label><select id="admin-edit-day" onchange="syncAdminDayZekrInput()"></select></div>
+            <div><label style="font-size:0.76rem; color:var(--muted);">الذكر</label><select id="admin-edit-zekr" onchange="syncAdminDayZekrInput()"></select></div>
+          </div>
+          <label style="font-size:0.76rem; color:var(--muted);">العدد في اليوم والذكر المحدد</label><input type="number" id="admin-edit-count" class="gap-b" min="0" />
+          <button class="btn btn-violet gap-b" onclick="applyAdminUserChanges()">حفظ التعديلات على هذا الحساب</button>
+          <div class="status-note" id="admin-status" style="margin-bottom:0;"></div>
+        </div>
+        <div class="admin-edit-box" style="margin-top:14px;">
+          <div style="font-size:0.92rem; font-weight:900; color:#fde68a; margin-bottom:8px;">🔒 روم التقييمات والملاحظات (خاص بالأدمن فقط)</div>
+          <div id="admin-ratings-room-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="admin-pin-modal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <h3 style="font-size:1.05rem; font-weight:900; margin-bottom:8px; text-align:center;">🔐 رمز دخول الأدمن (4 أرقام)</h3>
+      <input type="password" id="admin-pin-input" maxlength="4" inputmode="numeric" class="gap-b" style="text-align:center; letter-spacing:8px; font-size:1.2rem;" placeholder="••••" />
+      <div class="two-btn">
+        <button class="btn btn-violet" onclick="verifyAdminPin()">دخول</button>
+        <button class="btn btn-ghost" onclick="closeAdminPinModal()">إلغاء</button>
+      </div>
+      <div class="status-note" id="admin-pin-msg" style="margin-bottom:0;"></div>
+    </div>
+  </div>
+
+  <div id="share-modal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div id="share-cards-container"></div>
+      <div class="two-btn">
+        <button class="btn btn-future" onclick="sendFutureShare()">إرسال الصور والنص</button>
+        <button class="btn btn-ghost" onclick="closeFutureShare()">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="dock">
+    <button class="dock-btn active" onclick="goView('counter', this)"><span>📿</span>العداد</button>
+    <button class="dock-btn" onclick="goView('streak', this)"><span>🔥</span>الاستريك</button>
+    <button class="dock-btn" onclick="goView('azkar', this)"><span>📖</span>الأذكار</button>
+    <button class="dock-btn" onclick="goView('days', this)"><span>📅</span>الأيام</button>
+    <button class="dock-btn" onclick="goView('rank', this)"><span>🏆</span>الترتيب</button>
+    <button class="dock-btn" onclick="goView('news', this)">
+      <span>📢</span>الأخبار
+      <span class="news-count-badge hidden" id="dock-news-count">0</span>
+    </button>
+    <button class="dock-btn" onclick="goView('charity', this)"><span>🌿</span>الهدف</button>
+  </nav>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, deleteDoc, collection, query, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyARIQSm40CNO_NuS0y_ue1Et4enB07-6Vc",
+      authDomain: "sabiqoo-khayrat.firebaseapp.com",
+      projectId: "sabiqoo-khayrat",
+      storageBucket: "sabiqoo-khayrat.firebasestorage.app",
+      messagingSenderId: "617298979697",
+      appId: "1:617298979697:web:be57115c17cb646a44e4d0"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    let currentAuthUser = null;
+
+    function mergeDaysData(localDays, cloudDays) {
+      const result = { ...(cloudDays || {}) };
+      Object.keys(localDays || {}).forEach(dayKey => {
+        if (!result[dayKey]) result[dayKey] = {};
+        Object.keys(localDays[dayKey]).forEach(zKey => {
+          result[dayKey][zKey] = Math.max(localDays[dayKey][zKey] || 0, result[dayKey][zKey] || 0);
+        });
+      });
+      return result;
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      currentAuthUser = user;
+      const gate = document.getElementById('auth-gate');
+      if (user) {
+        gate.classList.add('unlocked');
+        window.activateProfileByEmail(user.email, { syncCloud: true });
+        if (navigator.onLine) {
+          try {
+            const ref = doc(db, "users", user.uid);
+            const snap = await getDoc(ref);
+            if (snap.exists()) {
+              const remote = snap.data();
+              const p = window.getCurrentProfileObj();
+              p.days = mergeDaysData(p.days, remote.days);
+              if (remote.name) p.name = remote.name;
+              if (remote.gender && !p.genderLocked) { p.gender = remote.gender; p.genderLocked = true; }
+              if (remote.dailyGoal) p.dailyGoal = remote.dailyGoal;
+              if (remote.streak && (remote.streak.count || 0) >= (p.streak.count || 0)) p.streak = { ...p.streak, ...remote.streak };
+              document.getElementById('acc-name-edit').value = p.name;
+              window.persistLocal();
+              window.renderAll();
+            }
+            const gSnap = await getDoc(doc(db, "app_global_config", "main"));
+            if (gSnap.exists()) window.applyGlobalConfigFromCloud(gSnap.data());
+            await window.flushOfflineQueue(false);
+            await window.loadBreakingNews();
+          } catch {}
+        }
+      } else if (window.dhikrData && window.dhikrData.sessionUnlocked && window.dhikrData.activeEmail) {
+        gate.classList.add('unlocked');
+        window.renderAll();
+      } else {
+        gate.classList.remove('unlocked');
+        document.getElementById('acc-email-text').textContent = 'غير مسجل';
+      }
+    });
+
+    window.submitGateAuth = async function() {
+      const msg = document.getElementById('gate-msg');
+      const btn = document.getElementById('gate-submit-btn');
+      const email = document.getElementById('gate-email').value.trim();
+      const pass = document.getElementById('gate-password').value.trim();
+      const typedName = document.getElementById('gate-name').value.trim();
+
+      if (!email || pass.length < 6) {
+        msg.textContent = "أدخل بريد إلكتروني صحيح وكلمة مرور 6 أحرف على الأقل.";
+        return;
+      }
+      if (window.gateMode === 'signup' && !typedName) {
+        msg.textContent = "اكتب اسمك الظاهر في التطبيق أولاً.";
+        return;
+      }
+
+      const prof = window.activateProfileByEmail(email, {
+        isSignup: window.gateMode === 'signup',
+        typedName,
+        password: pass,
+        gender: window.gateSelectedGender || 'male'
+      });
+
+      window.dhikrData.sessionUnlocked = true;
+      window.persistLocal();
+      document.getElementById('auth-gate').classList.add('unlocked');
+      document.getElementById('acc-email-text').textContent = prof.email;
+      window.renderAll();
+
+      if (!navigator.onLine) {
+        window.showNetToast("لا يوجد اتصال بالإنترنت الآن — تم الدخول بحسابك المستقل.", 5000);
+        window.queuePendingAction({ type: 'auth_sync', email: prof.email });
+        return;
+      }
+
+      btn.disabled = true;
+      msg.textContent = window.gateMode === 'signup' ? "جاري إنشاء الحساب..." : "جاري تسجيل الدخول...";
+      try {
+        if (window.gateMode === 'signup') {
+          await createUserWithEmailAndPassword(auth, email, pass);
+          await window.syncUserCloud(true);
+        } else {
+          await signInWithEmailAndPassword(auth, email, pass);
+          await window.flushOfflineQueue(false);
+        }
+      } catch {
+        window.queuePendingAction({ type: 'auth_sync', email: prof.email });
+      } finally {
+        btn.disabled = false;
+        msg.textContent = "";
+      }
+    };
+
+    window.syncUserCloud = async function(forceNow = false) {
+      const uid = currentAuthUser ? currentAuthUser.uid : null;
+      const p = window.getCurrentProfileObj();
+      if (!uid || !navigator.onLine || !p) {
+        window.queuePendingAction({ type: 'profile_sync', email: p?.email || '' });
+        return false;
+      }
+      if (!forceNow && !window.dhikrData.prefs.sync) return false;
+      const totals = window.getAllTotals();
+      await setDoc(doc(db, "users", uid), {
+        uid, email: p.email || "", password: p.password || "", name: p.name || "مستخدم",
+        gender: p.gender || "male", dailyGoal: p.dailyGoal || 100, days: p.days,
+        streak: p.streak, totalAll: totals.totalAll, byZekr: totals.byZekr, updatedAt: Date.now()
+      }, { merge: true });
+      window.dhikrData.lastSyncAt = Date.now();
+      window.persistLocal();
+      return true;
+    };
+
+    window.pushGlobalConfigCloud = async function() {
+      const payload = {
+        textOverrides: window.dhikrData.textOverrides || {},
+        charityItems: window.dhikrData.charityItems || [],
+        extraMorning: window.dhikrData.extraMorning || [],
+        extraEvening: window.dhikrData.extraEvening || [],
+        extraHadith: window.dhikrData.extraHadith || [],
+        extraDua: window.dhikrData.extraDua || [],
+        updatedAt: Date.now()
+      };
+      if (!navigator.onLine) {
+        window.queuePendingAction({ type: 'global_config', payload });
+        return false;
+      }
+      await setDoc(doc(db, "app_global_config", "main"), payload, { merge: true });
+      return true;
+    };
+
+    window.pushAdminEditedUser = async function(targetUid, payload) {
+      if (!navigator.onLine || !targetUid) {
+        window.queuePendingAction({ type: 'admin_edit', targetUid, payload });
+        return false;
+      }
+      await setDoc(doc(db, "users", targetUid), { ...payload, updatedAt: Date.now() }, { merge: true });
+      return true;
+    };
+
+    window.pushCloudNewsItem = async function(item) {
+      if (!navigator.onLine) { window.queuePendingAction({ type: 'news_add', item }); return false; }
+      await setDoc(doc(db, "breaking_news", item.id), item, { merge: true });
+      return true;
+    };
+
+    window.deleteCloudNewsItem = async function(newsId) {
+      if (!navigator.onLine) { window.queuePendingAction({ type: 'news_del', newsId }); return false; }
+      await deleteDoc(doc(db, "breaking_news", newsId));
+      return true;
+    };
+
+    window.fetchCloudNews = async function() {
+      if (!navigator.onLine) return window.dhikrData.breakingNews || [];
+      const q = query(collection(db, "breaking_news"), orderBy("createdAt", "desc"), limit(40));
+      const snap = await getDocs(q);
+      const rows = [];
+      snap.forEach(d => rows.push(d.data()));
+      if (rows.length) {
+        const prevMap = new Map((window.dhikrData.breakingNews || []).map(x => [x.id, x.reactions || {}]));
+        rows.forEach(r => { r.reactions = { ...(prevMap.get(r.id) || {}), ...(r.reactions || {}) }; });
+        window.dhikrData.breakingNews = rows;
+        window.persistLocal();
+      }
+      return rows.length ? rows : (window.dhikrData.breakingNews || []);
+    };
+
+    window.pushAppRatingCloud = async function(ratingObj) {
+      if (!navigator.onLine) { window.queuePendingAction({ type: 'rating_add', ratingObj }); return false; }
+      await setDoc(doc(db, "app_ratings", ratingObj.id), ratingObj, { merge: true });
+      return true;
+    };
+
+    window.fetchAppRatingsCloud = async function() {
+      if (!navigator.onLine) return window.dhikrData.ratingsRoom || [];
+      const q = query(collection(db, "app_ratings"), orderBy("createdAt", "desc"), limit(50));
+      const snap = await getDocs(q);
+      const rows = [];
+      snap.forEach(d => rows.push(d.data()));
+      const merged = [...rows, ...(window.dhikrData.ratingsRoom || [])];
+      const unique = Array.from(new Map(merged.map(x => [x.id, x])).values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      window.dhikrData.ratingsRoom = unique;
+      window.persistLocal();
+      return unique;
+    };
+
+    window.saveAccountSync = async function() {
+      const p = window.getCurrentProfileObj();
+      if (!p) return;
+      const updatedName = document.getElementById('acc-name-edit').value.trim();
+      const newPass = document.getElementById('acc-new-pass').value.trim();
+      if (updatedName) p.name = updatedName;
+      if (newPass) {
+        if (newPass.length < 6) {
+          document.getElementById('acc-status').textContent = "كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل.";
+          return;
+        }
+        p.password = newPass;
+        document.getElementById('acc-new-pass').value = '';
+      }
+      window.persistLocal();
+      window.renderAll();
+      if (!navigator.onLine) {
+        window.queuePendingAction({ type: 'profile_sync', email: p.email });
+        window.showNetToast("تم الحفظ محلياً بدون نت وسيتم رفعه تلقائياً.", 5000);
+        document.getElementById('acc-status').textContent = "تم التحديث محلياً.";
+        return;
+      }
+      try {
+        await window.syncUserCloud(true);
+        document.getElementById('acc-status').textContent = "تم حفظ بيانات الحساب وتحديثها بنجاح.";
+      } catch {
+        window.queuePendingAction({ type: 'profile_sync', email: p.email });
+        document.getElementById('acc-status').textContent = "تم الحفظ محلياً.";
+      }
+    };
+
+    window.signOutAccount = async function() {
+      window.dhikrData.sessionUnlocked = false;
+      window.persistLocal();
+      if (navigator.onLine) { try { await signOut(auth); } catch {} }
+      document.getElementById('auth-gate').classList.remove('unlocked');
+    };
+
+    window.fetchLeaderboard = async function() {
+      if (!navigator.onLine) return [];
+      const q = query(collection(db, "users"), orderBy("totalAll", "desc"), limit(60));
+      const snap = await getDocs(q);
+      const rows = [];
+      snap.forEach(d => rows.push({ id: d.id, ...d.data() }));
+      return rows;
+    };
+  </script>
+
+  <script>
+    const APP_LINK = "https://dhikr-app-chi.vercel.app";
+    const WHATSAPP_NUMBER = "201274851487";
+    const OWNER_ADMIN_EMAIL = "moustafafarakha100@gmail.com";
+    const ADMIN_PIN_DEFAULT = "2013";
+    const DEFAULT_CHARITY_ITEMS = [
+      'على روح المرحوم بإذن الله جدي <strong>الحاج فريد فراخة</strong>',
+      'وعلى روح المرحومة بإذن الله جدتي <strong>الحاجة سنية مناع</strong>',
+      'وعلى روحي <strong>مصطفى محمد فريد فراخة</strong> إذا توفاني الله في يوم من الأيام',
+      'وعلى روح كل من يستخدم التطبيق أو ينشره أو يساهم في وصوله للخير'
+    ];
+
+    const BASE_AZKAR = [
+      { id: 'alhamd', label: 'الحمد لله', match: ['الحمد'] },
+      { id: 'akbar', label: 'الله أكبر', match: ['اكبر', 'أكبر'] },
+      { id: 'istighfar', label: 'أستغفر الله', match: ['استغفر', 'أستغفر'] },
+      { id: 'subhan', label: 'سبحان الله وبحمده', match: ['سبحان'] },
+      { id: 'tahlil', label: 'لا إله إلا الله', match: ['إله إلا الله', 'اله الا الله', 'لا اله'] },
+      { id: 'salawat', label: 'اللهم صل على محمد', match: ['صل على محمد', 'محمد'] }
+    ];
+
+    const MORNING_ITEMS = [
+      { text: 'أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ.', src: 'رواه مسلم', egypt: 'بداية يومك بحمد ربنا وتفويض الأمر ليه بتدي يومك هدوء وبركة من أول لحظة.' },
+      { text: 'اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ وَإِلَيْكَ النُّشُورُ.', src: 'رواه الترمذي', egypt: 'تذكير لقلبك إن كل حركة ويومك كله بيد ربنا وحده.' }
+    ];
+
+    const EVENING_ITEMS = [
+      { text: 'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ.', src: 'رواه مسلم', egypt: 'ختام اليوم بالحمد لله بيقفل يومك على طمأنينة.' },
+      { text: 'اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ وَإِلَيْكَ الْمَصِيرُ.', src: 'رواه الترمذي', egypt: 'دعاء لطيف يربط قلبك بربنا قبل النوم.' }
+    ];
+
+    const HADITH_ITEMS = [
+      { text: '«مَن دَلَّ على خيرٍ فله مثلُ أجرِ فاعلِه»', src: 'رواه مسلم', egypt: 'لما تشاور على خير أو تبعت تطبيق زي ذِكر لحد ويسبّح بسببه، ربنا بيكتب لك مثل أجره من غير ما ينقص من ثوابه حاجة.' },
+      { text: '«أحَبُّ الكلامِ إلى اللَّهِ أربعٌ: سُبحانَ اللَّهِ، والحَمدُ للَّهِ، ولا إلهَ إلَّا اللَّهُ، واللَّهُ أكبَرُ»', src: 'رواه مسلم', egypt: 'أكتر كلمات ربنا بيحبها هما الأربع كلمات دول؛ سهلين جداً في النطق وليهم وزن كبير عند ربنا.' }
+    ];
+
+    const DUA_ITEMS = [
+      { text: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى وَالتُّقَى وَالْعَفَافَ وَالْغِنَى.', src: 'رواه مسلم', egypt: 'دعاء جامع يطلب من ربنا الهداية والثبات والرضا والاستغناء بفضله.' },
+      { text: 'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ.', src: 'القرآن الكريم', egypt: 'من أكتر الأدعية الشاملة اللي بتجمع خير الدنيا والآخرة.' }
+    ];
+
+    function makeFreshProfile(email, opts = {}) {
+      const cleanEmail = (email || '').trim();
+      const defaultName = opts.typedName || (cleanEmail.toLowerCase() === OWNER_ADMIN_EMAIL ? 'Moustafa' : (cleanEmail.split('@')[0] || 'مستخدم'));
+      return {
+        email: cleanEmail, password: opts.password || '', name: defaultName,
+        gender: opts.gender || 'male', genderLocked: true, dailyGoal: 100, idx: 0,
+        last3hNotifAt: 0, last11pmNotifDate: '', myNewsReactions: {}, days: {},
+        streak: { count: 0, lastDone: null, goals: [{ id: 'g1', zekrId: 'alhamd', target: 10 }, { id: 'g2', zekrId: 'akbar', target: 5 }], progress: {} }
+      };
+    }
+
+    window.dhikrData = JSON.parse(localStorage.getItem('dhikr_v10_store')) || {
+      activeEmail: '', sessionUnlocked: false, lastSyncAt: 0, lastSeenNewsId: '',
+      lastNotifiedNewsId: '', notifiedNewsIds: ['news_init_1'], adminPin: ADMIN_PIN_DEFAULT,
+      prefs: { vib: true, snd: false, sync: true, rem3h: true, rem11pm: true, newsNotif: true, bigFont: false },
+      profiles: {}, textOverrides: {}, extraMorning: [], extraEvening: [], extraHadith: [], extraDua: [],
+      charityItems: [...DEFAULT_CHARITY_ITEMS], ratingsRoom: [], staffAdmins: [],
+      breakingNews: [{ id: 'news_init_1', title: 'مرحباً بكم في تطبيق: ذِكر', body: 'كل حساب له بياناته المستقلة بالكامل، مع الأخبار العاجلة، وتفاعلات الإيموجي، والهدف اليومي، وتقييم التطبيق.', createdAt: Date.now(), emojis: ['❤️', '❤️‍🩹', '🤲', '✨', '🔥'], reactions: { '❤️': 1, '❤️‍🩹': 1 } }],
+      pendingQueue: []
+    };
+
+    if (!Array.isArray(window.dhikrData.notifiedNewsIds)) {
+      window.dhikrData.notifiedNewsIds = [];
+      if (window.dhikrData.lastNotifiedNewsId) window.dhikrData.notifiedNewsIds.push(window.dhikrData.lastNotifiedNewsId);
+      if (window.dhikrData.lastSeenNewsId) window.dhikrData.notifiedNewsIds.push(window.dhikrData.lastSeenNewsId);
+    }
+
+    window.applyGlobalConfigFromCloud = function(cfg) {
+      if (!cfg) return;
+      if (cfg.textOverrides) window.dhikrData.textOverrides = { ...window.dhikrData.textOverrides, ...cfg.textOverrides };
+      if (Array.isArray(cfg.charityItems) && cfg.charityItems.length) window.dhikrData.charityItems = cfg.charityItems;
+      if (Array.isArray(cfg.extraMorning)) window.dhikrData.extraMorning = cfg.extraMorning;
+      if (Array.isArray(cfg.extraEvening)) window.dhikrData.extraEvening = cfg.extraEvening;
+      if (Array.isArray(cfg.extraHadith)) window.dhikrData.extraHadith = cfg.extraHadith;
+      if (Array.isArray(cfg.extraDua)) window.dhikrData.extraDua = cfg.extraDua;
+      window.persistLocal();
+      applySavedTextOverridesToDom();
+      window.renderAll();
+    };
+
+    function applySavedTextOverridesToDom() {
+      const map = window.dhikrData.textOverrides || {};
+      Object.entries(map).forEach(([selectorKey, val]) => {
+        const el = document.querySelector(`[data-editable-key="${selectorKey}"]`);
+        if (el) el.textContent = val;
+      });
+    }
+
+    window.getCurrentProfileObj = function() {
+      const key = (window.dhikrData.activeEmail || '').toLowerCase();
+      if (!key) return null;
+      if (!window.dhikrData.profiles[key]) window.dhikrData.profiles[key] = makeFreshProfile(window.dhikrData.activeEmail);
+      return window.dhikrData.profiles[key];
+    };
+
+    window.activateProfileByEmail = function(email, opts = {}) {
+      const cleanEmail = (email || '').trim();
+      const key = cleanEmail.toLowerCase();
+      window.dhikrData.activeEmail = cleanEmail;
+      window.dhikrData.profiles = window.dhikrData.profiles || {};
+      if (opts.isSignup || !window.dhikrData.profiles[key]) {
+        window.dhikrData.profiles[key] = makeFreshProfile(cleanEmail, opts);
+      } else {
+        const existing = window.dhikrData.profiles[key];
+        existing.email = cleanEmail;
+        if (opts.password) existing.password = opts.password;
+        if (opts.typedName) existing.name = opts.typedName;
+      }
+      window.persistLocal();
+      return window.dhikrData.profiles[key];
+    };
+
+    function getActiveAzkar() { return BASE_AZKAR; }
+    window.persistLocal = function() { localStorage.setItem('dhikr_v10_store', JSON.stringify(window.dhikrData)); };
+
+    let netToastTimer = null;
+    window.showNetToast = function(msg, durationMs = 4500) {
+      const el = document.getElementById('net-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(netToastTimer);
+      netToastTimer = setTimeout(() => { el.classList.remove('show'); }, durationMs);
+    };
+
+    function triggerDeviceNotification(title, body) {
+      if (!('Notification' in window)) return;
+      if (Notification.permission === 'granted') {
+        try { new Notification(title, { body }); } catch {}
+      } else if (Notification.permission !== 'denied') {
+        Notification.requestPermission().then(perm => {
+          if (perm === 'granted') { try { new Notification(title, { body }); } catch {} }
+        }).catch(() => {});
+      }
+    }
+
+    let newsBannerTimer = null;
+    function showLiveBreakingNewsBanner(item) {
+      const banner = document.getElementById('live-news-banner');
+      if (!banner || !item) return;
+      banner.innerHTML = `<div style="font-size:0.72rem; opacity:0.9;">📢 خبر عاجل • اضغط للفتح</div><div>${item.title}</div>`;
+      banner.classList.add('show');
+      clearTimeout(newsBannerTimer);
+      newsBannerTimer = setTimeout(() => { banner.classList.remove('show'); }, 4000);
+    }
+
+    window.openBreakingNewsFromBanner = function() {
+      document.getElementById('live-news-banner').classList.remove('show');
+      const newsBtn = document.querySelectorAll('.dock-btn')[5];
+      window.goView('news', newsBtn);
+    };
+
+    window.queuePendingAction = function(action) {
+      if (!Array.isArray(window.dhikrData.pendingQueue)) window.dhikrData.pendingQueue = [];
+      window.dhikrData.pendingQueue.push({ ...action, queuedAt: Date.now() });
+      window.persistLocal();
+      updateSyncBadge();
+    };
+
+    function updateSyncBadge() {
+      const dot = document.getElementById('net-dot');
+      const stateEl = document.getElementById('acc-sync-state');
+      const qLen = (window.dhikrData.pendingQueue || []).length;
+      if (dot) dot.classList.toggle('offline', !navigator.onLine);
+      if (stateEl) {
+        if (!navigator.onLine) { stateEl.textContent = `أوفلاين (${qLen} في الانتظار)`; stateEl.style.color = '#fde68a'; }
+        else if (qLen > 0) { stateEl.textContent = `جاري مزامنة ${qLen}`; stateEl.style.color = '#38bdf8'; }
+        else { stateEl.textContent = 'متصل ومزامن'; stateEl.style.color = '#10b981'; }
+      }
+    }
+
+    window.flushOfflineQueue = async function(notifyUser = false) {
+      updateSyncBadge();
+      if (!navigator.onLine) {
+        if (notifyUser) window.showNetToast("لا يوجد اتصال بالإنترنت الآن.", 5000);
+        return;
+      }
+      const queue = [...(window.dhikrData.pendingQueue || [])];
+      if (!queue.length) {
+        if (typeof window.syncUserCloud === 'function') { try { await window.syncUserCloud(true); } catch {} }
+        updateSyncBadge();
+        return;
+      }
+      const remaining = [];
+      for (const item of queue) {
+        try {
+          if (item.type === 'admin_edit' && typeof window.pushAdminEditedUser === 'function') await window.pushAdminEditedUser(item.targetUid, item.payload);
+          else if (item.type === 'global_config' && typeof window.pushGlobalConfigCloud === 'function') await window.pushGlobalConfigCloud();
+          else if (item.type === 'news_add' && typeof window.pushCloudNewsItem === 'function') await window.pushCloudNewsItem(item.item);
+          else if (item.type === 'news_del' && typeof window.deleteCloudNewsItem === 'function') await window.deleteCloudNewsItem(item.newsId);
+          else if (item.type === 'rating_add' && typeof window.pushAppRatingCloud === 'function') await window.pushAppRatingCloud(item.ratingObj);
+          else if (typeof window.syncUserCloud === 'function') await window.syncUserCloud(true);
+        } catch { remaining.push(item); }
+      }
+      window.dhikrData.pendingQueue = remaining;
+      window.persistLocal();
+      updateSyncBadge();
+      if (notifyUser && remaining.length === 0) window.showNetToast("تمت مزامنة جميع البيانات بنجاح.", 5000);
+    };
+
+    window.addEventListener('offline', () => { updateSyncBadge(); window.showNetToast("تم تحويل التطبيق للعمل أوفلاين.", 5000); });
+    window.addEventListener('online', () => { updateSyncBadge(); window.showNetToast("عاد الإنترنت — جاري المزامنة...", 5000); window.flushOfflineQueue(true); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && navigator.onLine) {
+        window.flushOfflineQueue(false);
+        runScheduledReminderChecks();
+      }
+    });
+
+    function dateKey(offset = 0) {
+      const d = new Date(); d.setDate(d.getDate() + offset);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function arabicWeekday(key) {
+      const [y, m, d] = key.split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString('ar-EG', { weekday: 'long' });
+    }
+    function formattedTodayDate() {
+      return new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    window.gateMode = 'login';
+    window.gateSelectedGender = 'male';
+    window.setGateMode = function(mode) {
+      window.gateMode = mode;
+      document.getElementById('tab-login-mode').classList.toggle('active', mode === 'login');
+      document.getElementById('tab-signup-mode').classList.toggle('active', mode === 'signup');
+      document.getElementById('gate-signup-fields').style.display = mode === 'signup' ? 'block' : 'none';
+      document.getElementById('gate-submit-btn').textContent = mode === 'signup' ? 'إنشاء حساب' : 'تسجيل الدخول';
+      document.getElementById('gate-msg').textContent = '';
+    };
+    window.setGateGender = function(g) {
+      window.gateSelectedGender = g;
+      document.getElementById('gate-gender-male').classList.toggle('active', g === 'male');
+      document.getElementById('gate-gender-female').classList.toggle('active', g === 'female');
+    };
+    window.openForgotPasswordFlow = function() {
+      const typedEmail = (document.getElementById('gate-email').value || '').trim();
+      const msg = `مرحباً بالدعم الفني لتطبيق «ذِكر»، لقد نسيت كلمة السر.\nالبريد الإلكتروني: ${typedEmail}\nالنوع: ذكر / أنثى\nأرجو إرسال كلمة مرور جديدة على إيميلي.`;
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+    };
+
+    window.toggleDailyGoalEditor = function() {
+      const p = window.getCurrentProfileObj();
+      if (!p) return;
+      const box = document.getElementById('home-goal-editor');
+      const isOpen = box.style.display === 'flex';
+      box.style.display = isOpen ? 'none' : 'flex';
+      if (!isOpen) document.getElementById('home-goal-input').value = p.dailyGoal || 100;
+    };
+    window.saveHomeDailyGoal = function() {
+      const p = window.getCurrentProfileObj();
+      if (!p) return;
+      const val = parseInt(document.getElementById('home-goal-input').value, 10);
+      if (isNaN(val) || val < 1) return;
+      p.dailyGoal = val;
+      document.getElementById('home-goal-editor').style.display = 'none';
+      window.persistLocal();
+      window.renderAll();
+      if (navigator.onLine && typeof window.syncUserCloud === 'function') window.syncUserCloud(true).catch(() => {});
+    };
+
+    function playClickTone() {
+      if (!window.dhikrData.prefs.snd) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = 620; gain.gain.value = 0.04;
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.03);
+      } catch {}
+    }
+
+    window.shiftZekr = function(dir) {
+      const p = window.getCurrentProfileObj();
+      if (!p) return;
+      const list = getActiveAzkar();
+      p.idx = ((p.idx || 0) + dir + list.length) % list.length;
+      window.persistLocal();
+      window.renderAll();
+    };
+    window.tapCount = function(n) {
+      const p = window.getCurrentProfileObj();
+      if (!p) return;
+      const list = getActiveAzkar();
+      const tKey = dateKey(0);
+      if (!p.days[tKey]) p.days[tKey] = {};
+      const z = list[(p.idx || 0) % list.length];
+      p.days[tKey][z.id] = (p.days[tKey][z.id] || 0) + n;
+      if (window.dhikrData.prefs.vib && navigator.vibrate) navigator.vibrate(14);
+      playClickTone();
+      window.persistLocal();
+      window.renderAll();
+      if (!navigator.onLine) window.queuePendingAction({ type: 'counter_sync', email: p.email });
+      else if (window.dhikrData.prefs.sync && typeof window.syncUserCloud === 'function' && Date.now() - (window.dhikrData.lastSyncAt || 0) > 90000) {
+        window.syncUserCloud(false).catch(() => window.queuePendingAction({ type: 'counter_sync', email: p.email }));
+      }
+    };
+
+    window.addCustomZekr = function() {
+      const inp = document.getElementById('custom-zekr-input');
+      const txt = (inp?.value || '').trim();
+      if (!txt) return;
+      const id = 'custom_' + Date.now();
+      BASE_AZKAR.push({ id, label: txt, match: [txt] });
+      inp.value = '';
+      window.showNetToast("تمت إضافة الذكر الجديد.", 3500);
+      window.renderAll();
+    };
+
+    let rec = null, listening = false, lastHit = 0;
+    window.toggleVoiceCount = function() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const btn = document.getElementById('voice-btn');
+      const msg = document.getElementById('voice-msg');
+      if (!SR) { msg.textContent = 'افتح الرابط عبر HTTPS من متصفح Chrome لتفعيل الميكروفون.'; return; }
+      if (listening) {
+        listening = false;
+        if (rec) rec.stop();
+        btn.textContent = '🎙️ تشغيل العد بالصوت';
+        msg.textContent = 'تم إيقاف الميكروفون.';
+        return;
+      }
+      rec = new SR(); rec.lang = 'ar-EG'; rec.continuous = true; rec.interimResults = true;
+      rec.onstart = () => { listening = true; btn.textContent = '⏹️ إيقاف العد بالصوت'; msg.textContent = 'الميكروفون يعمل الآن... انطق الذكر'; };
+      rec.onresult = (e) => {
+        const p = window.getCurrentProfileObj();
+        if (!p) return;
+        const heard = e.results[e.results.length - 1][0].transcript.trim();
+        const list = getActiveAzkar();
+        const z = list[(p.idx || 0) % list.length];
+        const terms = z.match && z.match.length ? z.match : [z.label];
+        if (terms.some(w => heard.includes(w)) && Date.now() - lastHit > 750) {
+          lastHit = Date.now(); window.tapCount(1); msg.textContent = `✓ تم العد: ${z.label}`;
+        } else { msg.textContent = `المسموع: "${heard}"`; }
+      };
+      rec.onerror = () => { msg.textContent = 'تأكد من السماح للميكروفون.'; };
+      rec.onend = () => { if (listening) { try { rec.start(); } catch {} } };
+      try { rec.start(); } catch { msg.textContent = 'اضغط مرة أخرى لتفعيل الصوت.'; }
+    };
+
+    window.shareSalawatCardWithCount = function() {
+      const times = Math.max(1, parseInt(document.getElementById('salawat-repeat-count')?.value, 10) || 1);
+      window.openFutureCard({
+        mode: 'quote', tag: 'صلي على النبي وذكر غيرك', src: `العدد: ${times}`,
+        quoteText: 'صلي على النبي وذكر غيرك',
+        egyptText: `صلِّ على النبي ${times} مرة وشارك الذكر مع غيرك ليكون سبباً في الخير والأجر.`
+      });
+    };
+
+    function evalStreak() {
+      const p = window.getCurrentProfileObj();
+      if (!p) return;
+      const tKey = dateKey(0), yKey = dateKey(-1), st = p.streak;
+      if (st.lastDone && st.lastDone !== tKey && st.lastDone !== yKey) st.count = 0;
+      if (!st.progress[tKey]) st.progress[tKey] = {};
+      const prog = st.progress[tKey];
+      const allDone = st.goals.length > 0 && st.goals.every(g => (prog[g.id] || 0) >= g.target);
+      if (allDone && st.lastDone !== tKey) {
+        st.count = (st.lastDone === yKey) ? (st.count + 1) : 1;
+        st.lastDone = tKey;
+        window.persistLocal();
+      }
+    }
+
+    function getTodayTotalCount() {
+      const p = window.getCurrentProfileObj();
+      if (!p) return 0;
+      return Object.values(p.days[dateKey(0)] || {}).reduce((acc, v) => acc + (v || 0), 0);
+    }
+
+    function runScheduledReminderChecks() {
+      const p = window.getCurrentProfileObj();
+      if (!p) return;
+      const now = Date.now(), d = new Date(), tKey = dateKey(0);
+      const goal = p.dailyGoal || 100, doneToday = getTodayTotalCount();
+      if (window.dhikrData.prefs.rem3h && (now - (p.last3hNotifAt || 0)) >= 3 * 60 * 60 * 1000) {
+        p.last3hNotifAt = now; window.persistLocal();
+        const remText = `تذكير بهدفك اليومي في «ذِكر»: أنجزت ${doneToday} من ${goal} اليوم.`;
+        triggerDeviceNotification('تذكير «ذِكر» بالهدف اليومي', remText);
+        window.showNetToast(remText, 5000);
+      }
+      if (window.dhikrData.prefs.rem11pm && d.getHours() >= 23 && p.last11pmNotifDate !== tKey) {
+        const st = p.streak, prog = (st.progress && st.progress[tKey]) || {};
+        const streakDoneToday = st.lastDone === tKey || (st.goals.length > 0 && st.goals.every(g => (prog[g.id] || 0) >= g.target));
+        if (!streakDoneToday) {
+          p.last11pmNotifDate = tKey; window.persistLocal();
+          const emotionalMsg = 'الساعة بقت 11 بليل ولسه الاستريك ما اكتملش 🤍 لا تترك تعبك وسلسلة أيامك تضيع.';
+          triggerDeviceNotification('لا يضيع استريكك في «ذِكر» 🤍', emotionalMsg);
+          window.showNetToast(emotionalMsg, 5000);
+        }
+      }
+    }
+    setInterval(runScheduledReminderChecks, 60000);
+
+    window.addGoal = function() {
+      const p = window.getCurrentProfileObj();
+      if (!p) return;
+      const zekrId = document.getElementById('goal-zekr').value;
+      const target = parseInt(document.getElementById('goal-num').value, 10);
+      if (!zekrId || isNaN(target) || target < 1) return;
+      p.streak.goals.push({ id: 'g_' + Date.now(), zekrId, target });
+      document.getElementById('goal-num').value = '';
+      window.persistLocal(); window.renderAll();
+    };
+    window.incGoal = function(id) {
+      const p = window.getCurrentProfileObj();
+      if (!p) return;
+      const tKey = dateKey(0);
+      if (!p.streak.progress[tKey]) p.streak.progress[tKey] = {};
+      p.streak.progress[tKey][id] = (p.streak.progress[tKey][id] || 0) + 1;
+      if (window.dhikrData.prefs.vib && navigator.vibrate) navigator.vibrate(14);
+      evalStreak(); window.persistLocal(); window.renderAll();
+    };
+    window.delGoal = function(id) {
+      const p = window.getCurrentProfileObj();
+      if (!p) return;
+      p.streak.goals = p.streak.goals.filter(g => g.id !== id);
+      evalStreak(); window.persistLocal(); window.renderAll();
+    };
+
+    function updateClock() {
+      const now = new Date();
+      const mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+      const diff = Math.max(0, mid - now);
+      const h = String(Math.floor(diff / 3600000)).padStart(2, '0');
+      const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+      const el = document.getElementById('midnight-left');
+      if (el) el.textContent = `⏳ ${h}:${m}`;
+    }
+    setInterval(updateClock, 20000);
+
+    let libMode = 'morning', currentLibItemsForPublish = [];
+    window.switchLib = function(mode, btn) {
+      libMode = mode;
+      document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderLib();
+    };
+    function getBaseCountForMode(mode) {
+      if (mode === 'morning') return MORNING_ITEMS.length;
+      if (mode === 'evening') return EVENING_ITEMS.length;
+      if (mode === 'hadith') return HADITH_ITEMS.length;
+      if (mode === 'dua') return DUA_ITEMS.length;
+      return 0;
+    }
+    function getCombinedItemsForMode(mode) {
+      if (mode === 'morning') return [...MORNING_ITEMS, ...(window.dhikrData.extraMorning || [])];
+      if (mode === 'evening') return [...EVENING_ITEMS, ...(window.dhikrData.extraEvening || [])];
+      if (mode === 'hadith') return [...HADITH_ITEMS, ...(window.dhikrData.extraHadith || [])];
+      if (mode === 'dua') return [...DUA_ITEMS, ...(window.dhikrData.extraDua || [])];
+      return [];
+    }
+    function getModeTagLabel(mode) {
+      if (mode === 'morning') return 'أذكار الصباح';
+      if (mode === 'evening') return 'أذكار المساء';
+      if (mode === 'hadith') return 'حديث وشرحه بالمصري';
+      return 'دعاء وشرحه بالمصري';
+    }
+
+    function renderLib() {
+      const box = document.getElementById('lib-list');
+      if (libMode === 'salawat_share') {
+        box.innerHTML = `
+          <div class="salawat-card-box">
+            <div style="font-size:1.7rem; margin-bottom:6px;">🤍</div>
+            <div style="font-size:1.18rem; font-weight:900; color:#fff; margin-bottom:6px;">صلي على النبي وذكر غيرك</div>
+            <div style="font-size:0.84rem; color:var(--muted); margin-bottom:12px; line-height:1.7;">حدّد عدد مرات الصلاة على النبي ثم شارك البطاقة المصممة مع النص الجاهز.</div>
+            <label style="font-size:0.78rem; color:#fde68a; display:block; margin-bottom:6px; font-weight:800;">عدد مرات «صلي على النبي»:</label>
+            <input type="number" id="salawat-repeat-count" min="1" max="999" value="10" class="gap-b" style="text-align:center;" />
+            <button type="button" class="btn btn-gold" onclick="shareSalawatCardWithCount()">مشاركة الصورة والنص</button>
+          </div>
+        `;
+        return;
+      }
+      const items = getCombinedItemsForMode(libMode);
+      const baseLen = getBaseCountForMode(libMode);
+      currentLibItemsForPublish = items;
+      const isOwner = (window.dhikrData.activeEmail || '').toLowerCase() === OWNER_ADMIN_EMAIL;
+      const fontSizeStyle = window.dhikrData.prefs.bigFont ? 'font-size:1.16rem;' : '';
+      const addFormHtml = isOwner ? `
+        <div class="add-lib-box">
+          <div style="font-size:0.86rem; font-weight:900; color:#7dd3fc; margin-bottom:8px;">➕ إضافة عنصر جديد (${getModeTagLabel(libMode)})</div>
+          <textarea id="new-lib-text" rows="2" class="gap-b" placeholder="اكتب النص الأصلي..."></textarea>
+          <input type="text" id="new-lib-src" class="gap-b" placeholder="المصدر (مثال: رواه مسلم)..." />
+          <textarea id="new-lib-egypt" rows="2" class="gap-b" placeholder="اكتب الشرح باللهجة المصرية..."></textarea>
+          <button type="button" class="btn btn-future" onclick="addLibItemAndGenerateCard()">إضافة وتوليد صورة المشاركة تلقائياً</button>
+        </div>
+      ` : '';
+      const listHtml = items.map((item, idx) => {
+        const extraIdx = idx - baseLen;
+        const delBtnHtml = (isOwner && extraIdx >= 0) ? `<button class="btn btn-ghost btn-sm" style="color:var(--danger); border-color:rgba(244,63,94,0.35);" onclick="deleteLibExtraItem(${extraIdx})">حذف</button>` : '';
+        return `
+          <div class="stream-row">
+            <div class="row-top">
+              <span class="row-src">${item.src || ''}</span>
+              <div style="display:flex; gap:6px; align-items:center;">${delBtnHtml}<button class="btn btn-ghost btn-sm" onclick="publishItemByIndex(${idx})">نشر</button></div>
+            </div>
+            <div class="row-text" style="${fontSizeStyle}">${item.text}</div>
+            <div class="row-egypt">${item.egypt}</div>
+          </div>
+        `;
+      }).join('');
+      box.innerHTML = addFormHtml + listHtml;
+    }
+
+    window.deleteLibExtraItem = async function(extraIdx) {
+      if (extraIdx < 0) return;
+      if (libMode === 'morning') window.dhikrData.extraMorning.splice(extraIdx, 1);
+      else if (libMode === 'evening') window.dhikrData.extraEvening.splice(extraIdx, 1);
+      else if (libMode === 'hadith') window.dhikrData.extraHadith.splice(extraIdx, 1);
+      else if (libMode === 'dua') window.dhikrData.extraDua.splice(extraIdx, 1);
+      window.persistLocal(); renderLib();
+      if (typeof window.pushGlobalConfigCloud === 'function') await window.pushGlobalConfigCloud();
+      window.showNetToast("تم حذف العنصر بنجاح.", 3500);
+    };
+
+    window.addLibItemAndGenerateCard = async function() {
+      const text = (document.getElementById('new-lib-text')?.value || '').trim();
+      const src = (document.getElementById('new-lib-src')?.value || '').trim() || 'تطبيق ذِكر';
+      const egypt = (document.getElementById('new-lib-egypt')?.value || '').trim();
+      if (!text || !egypt) return;
+      const newObj = { text, src, egypt };
+      if (libMode === 'morning') window.dhikrData.extraMorning = [...(window.dhikrData.extraMorning || []), newObj];
+      else if (libMode === 'evening') window.dhikrData.extraEvening = [...(window.dhikrData.extraEvening || []), newObj];
+      else if (libMode === 'hadith') window.dhikrData.extraHadith = [...(window.dhikrData.extraHadith || []), newObj];
+      else if (libMode === 'dua') window.dhikrData.extraDua = [...(window.dhikrData.extraDua || []), newObj];
+      window.persistLocal(); renderLib();
+      if (typeof window.pushGlobalConfigCloud === 'function') await window.pushGlobalConfigCloud();
+      window.openFutureCard({ mode: 'quote', tag: getModeTagLabel(libMode), src, quoteText: text, egyptText: egypt });
+    };
+
+    window.publishItemByIndex = function(idx) {
+      const item = currentLibItemsForPublish[idx];
+      if (!item) return;
+      window.openFutureCard({ mode: 'quote', tag: getModeTagLabel(libMode), src: item.src || '', quoteText: item.text, egyptText: item.egypt });
+    };
+
+    function updateUnreadNewsBadge(items) {
+      const badge = document.getElementById('dock-news-count');
+      if (!badge) return;
+      const list = items || [], seenId = window.dhikrData.lastSeenNewsId || '';
+      if (!list.length || !seenId || list[0].id === seenId) { badge.classList.add('hidden'); badge.textContent = '0'; return; }
+      const unreadIdx = list.findIndex(x => x.id === seenId);
+      const unreadCount = unreadIdx === -1 ? list.length : unreadIdx;
+      if (unreadCount > 0) { badge.textContent = String(unreadCount); badge.classList.remove('hidden'); }
+      else { badge.classList.add('hidden'); }
+    }
+
+    window.loadBreakingNews = async function() {
+      let items = window.dhikrData.breakingNews || [];
+      if (typeof window.fetchCloudNews === 'function' && navigator.onLine) { try { items = await window.fetchCloudNews(); } catch {} }
+      updateUnreadNewsBadge(items);
+      if (items && items.length > 0) {
+        const latest = items[0];
+        const notifiedSet = new Set(window.dhikrData.notifiedNewsIds || []);
+        const isOldNews = (Date.now() - (latest.createdAt || 0)) > 12 * 60 * 60 * 1000;
+        if (!notifiedSet.has(latest.id)) {
+          notifiedSet.add(latest.id);
+          window.dhikrData.notifiedNewsIds = Array.from(notifiedSet);
+          window.dhikrData.lastNotifiedNewsId = latest.id;
+          window.persistLocal();
+          if (!isOldNews && latest.id !== window.dhikrData.lastSeenNewsId && window.dhikrData.prefs.newsNotif) {
+            triggerDeviceNotification(`خبر عاجل في «ذِكر»: ${latest.title}`, latest.body);
+            showLiveBreakingNewsBanner(latest);
+          }
+        }
+      }
+      renderBreakingNews(items);
+      renderAdminNewsManager(items);
+    };
+
+    function renderBreakingNews(items) {
+      updateUnreadNewsBadge(items);
+      const box = document.getElementById('breaking-news-list');
+      if (!box) return;
+      if (!items || !items.length) { box.innerHTML = '<p style="font-size:0.86rem; color:var(--muted);">لا توجد أخبار عاجلة منشورة حالياً.</p>'; return; }
+      const p = window.getCurrentProfileObj(), myReactions = (p && p.myNewsReactions) || {};
+      box.innerHTML = items.map(n => {
+        const dt = new Date(n.createdAt || Date.now()).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', year: 'numeric' });
+        const counts = n.reactions || {}, rawPicked = myReactions[n.id];
+        const pickedList = Array.isArray(rawPicked) ? rawPicked : (rawPicked ? [rawPicked] : []);
+        const emojiList = (n.emojis && n.emojis.length) ? n.emojis : ['❤️', '❤️‍🩹', '🤲', '✨', '🔥'];
+        const chipsHtml = emojiList.map(emo => {
+          const cnt = counts[emo] || 0, activeCls = pickedList.includes(emo) ? 'picked' : '';
+          return `<button type="button" class="react-chip ${activeCls}" onclick="reactToNews('${n.id}', '${emo}')"><span class="bidi-isolate">${emo}</span> ${cnt}</button>`;
+        }).join('');
+        return `
+          <div class="news-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;"><span class="news-badge">خبر عاجل</span><span style="font-size:0.74rem; color:var(--muted);">${dt}</span></div>
+            <div style="font-size:1rem; font-weight:900; color:#fff; margin-bottom:4px;">${n.title}</div>
+            <div style="font-size:0.86rem; color:#cbd5e1; line-height:1.75;">${n.body}</div>
+            <div class="reactions-bar">${chipsHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function parseEmojisFromInput(raw) {
+      const cleaned = (raw || '').trim();
+      if (!cleaned) return ['❤️', '❤️‍🩹', '🤲', '✨', '🔥'];
+      const zwjMatches = cleaned.match(/[\p{Emoji_Presentation}\p{Extended_Pictographic}](?:\u200d[\p{Emoji_Presentation}\p{Extended_Pictographic}])*/gu);
+      if (zwjMatches && zwjMatches.length) return Array.from(new Set(zwjMatches));
+      return cleaned.split(/\s+/).filter(Boolean);
+    }
+
+    window.reactToNews = function(newsId, emoji) {
+      const p = window.getCurrentProfileObj();
+      if (!p) return;
+      const items = window.dhikrData.breakingNews || [], target = items.find(x => x.id === newsId);
+      if (!target) return;
+      target.reactions = target.reactions || {}; p.myNewsReactions = p.myNewsReactions || {};
+      const prevRaw = p.myNewsReactions[newsId];
+      let pickedArr = Array.isArray(prevRaw) ? [...prevRaw] : (prevRaw ? [prevRaw] : []);
+      if (pickedArr.includes(emoji)) {
+        target.reactions[emoji] = Math.max(0, (target.reactions[emoji] || 1) - 1);
+        pickedArr = pickedArr.filter(e => e !== emoji);
+      } else {
+        target.reactions[emoji] = (target.reactions[emoji] || 0) + 1;
+        pickedArr.push(emoji);
+      }
+      p.myNewsReactions[newsId] = pickedArr;
+      window.persistLocal(); renderBreakingNews(items);
+      if (navigator.onLine && typeof window.pushCloudNewsItem === 'function') window.pushCloudNewsItem(target).catch(() => {});
+    };
+
+    function renderAdminNewsManager(items) {
+      const box = document.getElementById('admin-news-manage-list');
+      if (!box) return;
+      box.innerHTML = (items || []).map(n => `<div class="admin-user-card" style="margin-bottom:6px;"><div style="font-size:0.8rem; font-weight:800; color:#fff;">${n.title}</div><button class="btn btn-ghost btn-sm" style="color:var(--danger);" onclick="removeAdminNews('${n.id}')">حذف</button></div>`).join('');
+    }
+
+    window.publishAdminNews = async function() {
+      const title = (document.getElementById('admin-news-title').value || '').trim();
+      const body = (document.getElementById('admin-news-body').value || '').trim();
+      const rawEmo = document.getElementById('admin-news-custom-emojis').value || '';
+      if (!title || !body) return;
+      const item = { id: 'news_' + Date.now(), title, body, createdAt: Date.now(), emojis: parseEmojisFromInput(rawEmo), reactions: {} };
+      window.dhikrData.breakingNews = [item, ...(window.dhikrData.breakingNews || [])];
+      window.dhikrData.lastNotifiedNewsId = item.id;
+      const notifiedSet = new Set(window.dhikrData.notifiedNewsIds || []); notifiedSet.add(item.id);
+      window.dhikrData.notifiedNewsIds = Array.from(notifiedSet);
+      window.persistLocal();
+      document.getElementById('admin-news-title').value = '';
+      document.getElementById('admin-news-body').value = '';
+      document.getElementById('admin-news-custom-emojis').value = '';
+      renderBreakingNews(window.dhikrData.breakingNews);
+      renderAdminNewsManager(window.dhikrData.breakingNews);
+      triggerDeviceNotification(`خبر عاجل: ${item.title}`, item.body);
+      showLiveBreakingNewsBanner(item);
+      if (typeof window.pushCloudNewsItem === 'function') await window.pushCloudNewsItem(item);
+      window.showNetToast("تم نشر الخبر العاجل وإرسال التنبيه.", 5000);
+    };
+
+    window.removeAdminNews = async function(newsId) {
+      window.dhikrData.breakingNews = (window.dhikrData.breakingNews || []).filter(x => x.id !== newsId);
+      window.persistLocal();
+      renderBreakingNews(window.dhikrData.breakingNews);
+      renderAdminNewsManager(window.dhikrData.breakingNews);
+      if (typeof window.deleteCloudNewsItem === 'function') await window.deleteCloudNewsItem(newsId);
+    };
+
+    function renderCharityList() {
+      const box = document.getElementById('charity-list-container');
+      if (!box) return;
+      const items = (window.dhikrData.charityItems && window.dhikrData.charityItems.length) ? window.dhikrData.charityItems : DEFAULT_CHARITY_ITEMS;
+      box.innerHTML = items.map(line => `• ${line}`).join('<br>');
+    }
+    window.addAdminCharityName = async function() {
+      const inp = document.getElementById('admin-charity-input'), txt = (inp.value || '').trim();
+      if (!txt) return;
+      window.dhikrData.charityItems = window.dhikrData.charityItems || [...DEFAULT_CHARITY_ITEMS];
+      window.dhikrData.charityItems.push(txt); inp.value = '';
+      window.persistLocal(); renderCharityList();
+      if (typeof window.pushGlobalConfigCloud === 'function') await window.pushGlobalConfigCloud();
+      window.showNetToast("تمت إضافة الاسم للجميع.", 5000);
+    };
+    window.resetCharityDefault = async function() {
+      window.dhikrData.charityItems = [...DEFAULT_CHARITY_ITEMS];
+      window.persistLocal(); renderCharityList();
+      if (typeof window.pushGlobalConfigCloud === 'function') await window.pushGlobalConfigCloud();
+    };
+
+    let selectedAppRating = 5;
+    window.selectAppRating = function(stars) {
+      selectedAppRating = stars;
+      document.querySelectorAll('#rating-stars-box .star-btn').forEach((btn, idx) => { btn.classList.toggle('active', idx < stars); });
+    };
+    window.submitAppRating = async function() {
+      const p = window.getCurrentProfileObj(), note = (document.getElementById('app-rating-note').value || '').trim();
+      const entry = { id: 'rate_' + Date.now(), stars: selectedAppRating, note: note || 'بدون ملاحظة إضافية', userName: p?.name || 'مستخدم', userEmail: p?.email || '', createdAt: Date.now() };
+      window.dhikrData.ratingsRoom = [entry, ...(window.dhikrData.ratingsRoom || [])];
+      window.persistLocal(); document.getElementById('app-rating-note').value = '';
+      document.getElementById('rating-status').textContent = `شكراً لتقييمك (${selectedAppRating} نجوم) — تم إرساله للإدارة.`;
+      if (typeof window.pushAppRatingCloud === 'function') await window.pushAppRatingCloud(entry);
+      renderAdminRatingsRoom(window.dhikrData.ratingsRoom);
+    };
+    function renderAdminRatingsRoom(items) {
+      const box = document.getElementById('admin-ratings-room-list');
+      if (!box) return;
+      const list = items || [];
+      if (!list.length) { box.innerHTML = '<div style="font-size:0.8rem; color:var(--muted);">لا توجد تقييمات حتى الآن.</div>'; return; }
+      box.innerHTML = list.map(r => `<div class="admin-user-card" style="flex-direction:column; align-items:flex-start;"><div style="font-size:0.82rem; font-weight:900; color:#facc15;">${'★'.repeat(r.stars || 5)} (${r.stars || 5}/5) • <span class="bidi-isolate" style="color:#fff;">${r.userName || 'مستخدم'}</span></div><div style="font-size:0.74rem; color:var(--muted);"><span class="bidi-isolate">${r.userEmail || ''}</span></div><div style="font-size:0.82rem; color:#e2e8f0; margin-top:4px;">${r.note || ''}</div></div>`).join('');
+    }
+
+    window.getAllTotals = function() {
+      const p = window.getCurrentProfileObj(), list = getActiveAzkar();
+      let totalAll = 0; const byZekr = {}; list.forEach(z => byZekr[z.id] = 0);
+      if (!p) return { totalAll, byZekr };
+      Object.values(p.days || {}).forEach(dObj => { list.forEach(z => { const v = dObj[z.id] || 0; totalAll += v; byZekr[z.id] += v; }); });
+      return { totalAll, byZekr };
+    };
+
+    let boardUsers = [], generalRankPos = 0;
+    window.syncAndRank = async function() {
+      if (typeof window.flushOfflineQueue === 'function') { try { await window.flushOfflineQueue(false); } catch {} }
+      if (typeof window.fetchLeaderboard === 'function') { try { boardUsers = await window.fetchLeaderboard(); } catch {} }
+      renderRankBoards();
+    };
+    function renderRankBoards() {
+      const p = window.getCurrentProfileObj(), list = getActiveAzkar(), totals = window.getAllTotals();
+      const meEmail = (p?.email || '').toLowerCase(), meName = p?.name || 'مستخدم';
+      const poolMap = new Map();
+      (boardUsers || []).forEach(u => { const k = (u.email || u.name || '').toLowerCase(); if (k) poolMap.set(k, { ...u }); });
+      if (meEmail) poolMap.set(meEmail, { email: p.email, name: meName, totalAll: totals.totalAll, byZekr: totals.byZekr });
+      const pool = Array.from(poolMap.values()).sort((a, b) => (b.totalAll || 0) - (a.totalAll || 0));
+      const top10All = pool.slice(0, 10);
+      generalRankPos = top10All.findIndex(u => (u.email || '').toLowerCase() === meEmail) + 1;
+      document.getElementById('share-gen-rank').style.display = (generalRankPos > 0 && generalRankPos <= 10 && totals.totalAll > 0) ? 'block' : 'none';
+      document.getElementById('top10-all').innerHTML = top10All.map((u, i) => {
+        const cls = i === 0 ? 'pos-1' : i === 1 ? 'pos-2' : i === 2 ? 'pos-3' : '', isMe = meEmail && (u.email || '').toLowerCase() === meEmail;
+        return `<div class="leader-item ${isMe ? 'is-me' : ''}"><div><span class="pos-badge ${cls}">${i + 1}</span><strong class="bidi-isolate" style="${isMe ? 'color:#fef08a;' : ''}">${u.name || 'مستخدم'}</strong>${isMe ? '<span class="me-tag">أنت</span>' : ''}</div><strong style="color:var(--cyan);">${(u.totalAll || 0).toLocaleString('ar-EG')}</strong></div>`;
+      }).join('');
+      const sel = document.getElementById('zekr-rank-select'), prevVal = sel.value;
+      sel.innerHTML = list.map(z => `<option value="${z.id}">${z.label}</option>`).join('');
+      if (prevVal && list.some(z => z.id === prevVal)) sel.value = prevVal;
+      window.renderZekrRank = function() {
+        const zId = sel.value || list[0].id, zObj = list.find(x => x.id === zId) || list[0];
+        const top10Z = [...pool].sort((a, b) => ((b.byZekr && b.byZekr[zId]) || 0) - ((a.byZekr && a.byZekr[zId]) || 0)).slice(0, 10);
+        const myZekrVal = (totals.byZekr && totals.byZekr[zId]) || 0;
+        const zPos = top10Z.findIndex(u => (u.email || '').toLowerCase() === meEmail) + 1;
+        const wrap = document.getElementById('share-zekr-rank'), btn = document.getElementById('zekr-rank-share-btn');
+        if (zPos > 0 && zPos <= 10 && myZekrVal > 0) { wrap.style.display = 'block'; btn.onclick = () => window.shareRankAchievement(`يقول ${zObj.label}`, zPos); }
+        else { wrap.style.display = 'none'; }
+        document.getElementById('top10-zekr').innerHTML = top10Z.map((u, i) => {
+          const cls = i === 0 ? 'pos-1' : i === 1 ? 'pos-2' : i === 2 ? 'pos-3' : '', isMe = meEmail && (u.email || '').toLowerCase() === meEmail;
+          return `<div class="leader-item ${isMe ? 'is-me' : ''}"><div><span class="pos-badge ${cls}">${i + 1}</span><strong class="bidi-isolate" style="${isMe ? 'color:#fef08a;' : ''}">${u.name || 'مستخدم'}</strong>${isMe ? '<span class="me-tag">أنت</span>' : ''}</div><strong>${(((u.byZekr && u.byZekr[zId]) || 0)).toLocaleString('ar-EG')}</strong></div>`;
+        }).join('');
+      };
+      window.renderZekrRank();
+    }
+
+    function ordinalArabic(pos) {
+      return ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'][pos] || `#${pos}`;
+    }
+    window.shareRankAchievement = function(categoryLabel, pos) { window.openFutureCard({ mode: 'rank', categoryLabel, pos }); };
+
+    let topTapCount = 0, topTapTimer = null;
+    window.handleTopNameClick = function() {
+      topTapCount += 1; clearTimeout(topTapTimer);
+      topTapTimer = setTimeout(() => { topTapCount = 0; }, 2200);
+      if (topTapCount >= 10) {
+        topTapCount = 0;
+        if ((window.dhikrData.activeEmail || '').trim().toLowerCase() !== OWNER_ADMIN_EMAIL) { window.openAccountView(); return; }
+        document.getElementById('admin-pin-input').value = ''; document.getElementById('admin-pin-msg').textContent = '';
+        document.getElementById('admin-pin-modal').classList.add('show');
+        return;
+      }
+      window.openAccountView();
+    };
+    window.closeAdminPinModal = function() { document.getElementById('admin-pin-modal').classList.remove('show'); };
+
+    function renderServerQuotaMeter() {
+      const box = document.getElementById('server-quota-meter');
+      if (!box) return;
+      const approxUsers = Math.max(1, boardUsers.length || Object.keys(window.dhikrData.profiles || {}).length);
+      const estReadsPct = Math.min(100, Math.round((approxUsers * 120) / 50000 * 100));
+      const estWritesPct = Math.min(100, Math.round((approxUsers * 65) / 20000 * 100));
+      const statusText = (estReadsPct > 80 || estWritesPct > 80) ? '⚠️ السيرفر قريب من الحد المجاني اليومي.' : '✅ استهلاك السيرفر ضمن الحدود المجانية الآمنة.';
+      box.innerHTML = `<div>• القراءة التقديرية: <strong>${estReadsPct}%</strong></div><div>• الكتابة التقديرية: <strong>${estWritesPct}%</strong></div><div style="margin-top:4px; color:#fde68a; font-weight:800;">${statusText}</div>`;
+    }
+
+    window.verifyAdminPin = async function() {
+      const pin = document.getElementById('admin-pin-input').value.trim();
+      if (pin !== (window.dhikrData.adminPin || ADMIN_PIN_DEFAULT)) { document.getElementById('admin-pin-msg').textContent = "رمز المرور غير صحيح."; return; }
+      document.getElementById('admin-pin-modal').classList.remove('show');
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('view-admin').classList.add('active');
+      renderServerQuotaMeter(); renderAdminNewsManager(window.dhikrData.breakingNews || []);
+      renderStaffAdminsList(); renderAdminRatingsRoom(await window.fetchAppRatingsCloud());
+      await window.loadAllCloudUsersForAdmin(); renderServerQuotaMeter();
+    };
+
+    window.saveStaffAdminAssignment = function() {
+      const email = (document.getElementById('staff-admin-email').value || '').trim().toLowerCase();
+      const pass = (document.getElementById('staff-admin-pass').value || '').trim();
+      if (!email || !pass) return;
+      const entry = { email, password: pass, permissions: { morning: !!document.getElementById('perm-morning').checked, evening: !!document.getElementById('perm-evening').checked, streak: !!document.getElementById('perm-streak').checked, news: !!document.getElementById('perm-news').checked } };
+      window.dhikrData.staffAdmins = window.dhikrData.staffAdmins || [];
+      const idx = window.dhikrData.staffAdmins.findIndex(x => x.email === email);
+      if (idx >= 0) window.dhikrData.staffAdmins[idx] = entry; else window.dhikrData.staffAdmins.push(entry);
+      if (!window.dhikrData.profiles[email]) window.dhikrData.profiles[email] = makeFreshProfile(email, { password: pass }); else window.dhikrData.profiles[email].password = pass;
+      window.persistLocal(); document.getElementById('staff-admin-email').value = ''; document.getElementById('staff-admin-pass').value = '';
+      renderStaffAdminsList(); window.showNetToast("تم حفظ صلاحيات الأدمن المساعد.", 5000);
+    };
+    function renderStaffAdminsList() {
+      const box = document.getElementById('staff-admins-list');
+      if (!box) return;
+      box.innerHTML = (window.dhikrData.staffAdmins || []).map((s, i) => {
+        const perms = [];
+        if (s.permissions?.morning) perms.push('أذكار الصباح'); if (s.permissions?.evening) perms.push('أذكار المساء');
+        if (s.permissions?.streak) perms.push('تعديل الاستريك'); if (s.permissions?.news) perms.push('الأخبار العاجلة');
+        return `<div class="admin-user-card"><div style="font-size:0.78rem;"><div><strong class="bidi-isolate">${s.email}</strong> • باس: <span class="bidi-isolate">${s.password}</span></div><div style="color:var(--muted);">الصلاحيات: ${perms.join('، ') || 'بدون'}</div></div><button class="btn btn-ghost btn-sm" style="color:var(--danger);" onclick="removeStaffAdmin(${i})">إزالة</button></div>`;
+      }).join('');
+    }
+    window.removeStaffAdmin = function(i) { window.dhikrData.staffAdmins.splice(i, 1); window.persistLocal(); renderStaffAdminsList(); };
+
+    let globalLiveEditEnabled = false;
+    window.toggleGlobalLiveEditMode = function() {
+      globalLiveEditEnabled = !globalLiveEditEnabled;
+      const btn = document.getElementById('live-edit-toggle-btn');
+      if (btn) btn.textContent = globalLiveEditEnabled ? 'إيقاف التفعيل' : 'تفعيل';
+      window.showNetToast(globalLiveEditEnabled ? "تم تفعيل التعديل العام." : "تم إيقاف التعديل العام.", 5000);
+    };
+    document.addEventListener('click', async (e) => {
+      if (!globalLiveEditEnabled) return;
+      const target = e.target.closest('h1, h2, h3, .zekr-current, .count-big, .daily-target-title, .row-text, .row-egypt, .goal-title, .count-label');
+      if (!target || target.closest('#view-admin') || target.closest('.modal-backdrop')) return;
+      e.preventDefault(); e.stopPropagation();
+      if (!target.dataset.editableKey) target.dataset.editableKey = 'txt_' + Array.from(document.querySelectorAll('[data-editable-key]')).length;
+      const key = target.dataset.editableKey, updated = prompt('تعديل النص ليظهر عند الكل:', target.textContent.trim());
+      if (updated !== null && updated.trim() !== '') {
+        target.textContent = updated.trim();
+        window.dhikrData.textOverrides = window.dhikrData.textOverrides || {};
+        window.dhikrData.textOverrides[key] = updated.trim();
+        window.persistLocal();
+        if (typeof window.pushGlobalConfigCloud === 'function') await window.pushGlobalConfigCloud();
+        window.showNetToast("تم حفظ التعديل وتعميمه.", 5000);
+      }
+    }, true);
+
+    let adminUsersCache = [], selectedAdminUser = null;
+    window.loadAllCloudUsersForAdmin = async function() {
+      const list = getActiveAzkar();
+      const localProfiles = Object.values(window.dhikrData.profiles || {}).map(prof => {
+        let totalAll = 0; const byZekr = {}; list.forEach(z => byZekr[z.id] = 0);
+        Object.values(prof.days || {}).forEach(dObj => { list.forEach(z => { const v = dObj[z.id] || 0; totalAll += v; byZekr[z.id] += v; }); });
+        return { id: 'prof_' + (prof.email || '').toLowerCase(), uid: 'prof_' + (prof.email || '').toLowerCase(), email: prof.email || '', password: prof.password || '', name: prof.name || 'مستخدم', gender: prof.gender || 'male', days: prof.days || {}, streak: prof.streak || { count: 0, lastDone: null, goals: [], progress: {} }, totalAll, byZekr };
+      });
+      let cloudList = [];
+      if (typeof window.fetchLeaderboard === 'function' && navigator.onLine) { try { cloudList = await window.fetchLeaderboard(); } catch {} }
+      const mapByEmail = new Map();
+      [...cloudList, ...localProfiles].forEach(u => {
+        const key = (u.email || u.uid || u.name || Math.random()).toLowerCase(), prev = mapByEmail.get(key) || {};
+        mapByEmail.set(key, { ...prev, ...u, email: u.email || prev.email || '', password: u.password || prev.password || '' });
+      });
+      adminUsersCache = Array.from(mapByEmail.values());
+      renderAdminUsersList();
+    };
+    window.activateSingleUserScopedEdit = function(idx) {
+      window.selectAdminUser(idx);
+      if (selectedAdminUser) window.showNetToast(`تم تفعيل تعديل حساب ${selectedAdminUser.email || selectedAdminUser.name}.`, 5000);
+    };
+    window.renderAdminUsersList = function() {
+      const q = (document.getElementById('admin-search-input').value || '').trim().toLowerCase();
+      const filtered = adminUsersCache.filter(u => (u.name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q));
+      const box = document.getElementById('admin-users-list');
+      box.innerHTML = filtered.length ? filtered.map((u, idx) => `<div class="admin-user-card"><div style="min-width:0;"><div style="font-size:0.88rem; font-weight:800; color:#fff;"><span class="bidi-isolate">${u.name || 'مستخدم'}</span></div><div style="font-size:0.74rem; color:var(--muted); word-break:break-all;"><span class="bidi-isolate">${u.email || 'بدون بريد'}</span> • باس: <span class="bidi-isolate">${u.password || 'غير مسجل'}</span> • استريك: ${u.streak?.count || 0}</div></div><div style="display:flex; gap:6px; flex-shrink:0;"><button class="btn btn-future btn-sm" onclick="activateSingleUserScopedEdit(${idx})">تفعيل</button><button class="btn btn-violet btn-sm" onclick="selectAdminUser(${idx})">تعديل</button></div></div>`).join('') : '<div style="font-size:0.82rem; color:var(--muted);">لا توجد حسابات مطابقة.</div>';
+    };
+    window.selectAdminUser = function(idx) {
+      const q = (document.getElementById('admin-search-input').value || '').trim().toLowerCase();
+      const filtered = adminUsersCache.filter(u => (u.name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q));
+      const u = filtered[idx];
+      if (!u) return;
+      selectedAdminUser = JSON.parse(JSON.stringify(u));
+      selectedAdminUser.days = selectedAdminUser.days || {};
+      selectedAdminUser.streak = selectedAdminUser.streak || { count: 0, lastDone: null, goals: [], progress: {} };
+      document.getElementById('admin-editor-panel').style.display = 'block';
+      document.getElementById('admin-target-label').textContent = `${selectedAdminUser.name} (${selectedAdminUser.email || ''})`;
+      document.getElementById('admin-target-password').textContent = selectedAdminUser.password || 'غير مسجلة';
+      document.getElementById('admin-edit-name').value = selectedAdminUser.name || '';
+      document.getElementById('admin-edit-password').value = selectedAdminUser.password || '';
+      document.getElementById('admin-edit-streak').value = selectedAdminUser.streak.count || 0;
+      const daySel = document.getElementById('admin-edit-day');
+      const dayOptions = Array.from(new Set([dateKey(0), dateKey(-1), ...Object.keys(selectedAdminUser.days).sort().reverse()]));
+      daySel.innerHTML = dayOptions.map(d => `<option value="${d}">${arabicWeekday(d)} (${d})</option>`).join('');
+      const zekrSel = document.getElementById('admin-edit-zekr');
+      zekrSel.innerHTML = getActiveAzkar().map(z => `<option value="${z.id}">${z.label}</option>`).join('');
+      window.syncAdminDayZekrInput();
+      document.getElementById('admin-status').textContent = '';
+    };
+    window.syncAdminDayZekrInput = function() {
+      if (!selectedAdminUser) return;
+      const dKey = document.getElementById('admin-edit-day').value, zId = document.getElementById('admin-edit-zekr').value;
+      document.getElementById('admin-edit-count').value = (selectedAdminUser.days[dKey] && selectedAdminUser.days[dKey][zId]) || 0;
+    };
+    window.applyAdminUserChanges = async function() {
+      if (!selectedAdminUser) return;
+      const newName = document.getElementById('admin-edit-name').value.trim() || selectedAdminUser.name;
+      const newPass = document.getElementById('admin-edit-password').value.trim();
+      const newStreak = Math.max(0, parseInt(document.getElementById('admin-edit-streak').value, 10) || 0);
+      const dKey = document.getElementById('admin-edit-day').value, zId = document.getElementById('admin-edit-zekr').value;
+      const newCount = Math.max(0, parseInt(document.getElementById('admin-edit-count').value, 10) || 0);
+      if (!selectedAdminUser.days[dKey]) selectedAdminUser.days[dKey] = {};
+      selectedAdminUser.days[dKey][zId] = newCount;
+      selectedAdminUser.name = newName;
+      if (newPass) selectedAdminUser.password = newPass;
+      selectedAdminUser.streak.count = newStreak;
+      const targetEmail = (selectedAdminUser.email || '').toLowerCase();
+      if (targetEmail) {
+        if (!window.dhikrData.profiles[targetEmail]) window.dhikrData.profiles[targetEmail] = makeFreshProfile(selectedAdminUser.email);
+        const targetProf = window.dhikrData.profiles[targetEmail];
+        targetProf.name = newName; if (newPass) targetProf.password = newPass; targetProf.streak.count = newStreak;
+        targetProf.days = JSON.parse(JSON.stringify(selectedAdminUser.days));
+      }
+      const list = getActiveAzkar(); let totalAll = 0; const byZekr = {}; list.forEach(z => byZekr[z.id] = 0);
+      Object.values(selectedAdminUser.days).forEach(dObj => { list.forEach(z => { const v = dObj[z.id] || 0; totalAll += v; byZekr[z.id] += v; }); });
+      const payload = { name: newName, password: selectedAdminUser.password || '', streak: selectedAdminUser.streak, days: selectedAdminUser.days, totalAll, byZekr };
+      if (navigator.onLine && selectedAdminUser.uid && !selectedAdminUser.uid.startsWith('prof_') && typeof window.pushAdminEditedUser === 'function') {
+        try { await window.pushAdminEditedUser(selectedAdminUser.uid, payload); document.getElementById('admin-status').textContent = "تم حفظ التعديلات بنجاح."; }
+        catch { window.queuePendingAction({ type: 'admin_edit', targetUid: selectedAdminUser.uid, payload }); document.getElementById('admin-status').textContent = "تم الحفظ محلياً."; }
+      } else { window.persistLocal(); document.getElementById('admin-status').textContent = "تم حفظ التعديلات بنجاح."; }
+      window.renderAll(); await window.loadAllCloudUsersForAdmin();
+    };
+
+    window.revealAndBuildWaReport = function() { document.getElementById('wa-report-panel').style.display = 'block'; refreshWaTemplate(); };
+    window.refreshWaTemplate = function() {
+      const p = window.getCurrentProfileObj(), problem = (document.getElementById('wa-problem-input').value || '').trim();
+      const text = `الاسم: ${p?.name || ''}\nالايميل المستخدم في التطبيق: ${p?.email || ''}\nالمشكلة: ${problem}`;
+      const ta = document.getElementById('wa-template-text'); if (ta) ta.value = text;
+      const link = document.getElementById('wa-direct-link'); if (link) link.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+    };
+
+    function drawUnifiedCardShell(ctx, userName, dateStr) {
+      const bg = ctx.createLinearGradient(0, 0, 800, 1000);
+      bg.addColorStop(0, '#f7f5ef'); bg.addColorStop(0.5, '#f2efe6'); bg.addColorStop(1, '#ebe6da');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, 800, 1000);
+      ctx.strokeStyle = 'rgba(180, 145, 85, 0.34)'; ctx.lineWidth = 2.5; ctx.strokeRect(28, 28, 744, 944);
+      ctx.save(); ctx.strokeStyle = 'rgba(180, 145, 85, 0.25)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(400, 96, 48, Math.PI, 0); ctx.stroke(); ctx.restore();
+      ctx.textAlign = 'center'; ctx.fillStyle = '#1e293b'; ctx.font = '900 44px Cairo, sans-serif'; ctx.fillText('تطبيق: ذِكر', 400, 128);
+      ctx.fillStyle = '#475569'; ctx.font = '700 22px Cairo, sans-serif'; ctx.fillText(`المستخدم: \u2066${userName}\u2069`, 400, 174);
+      ctx.fillStyle = '#64748b'; ctx.font = '700 20px Cairo, sans-serif'; ctx.fillText(`التاريخ: ${dateStr}`, 400, 210);
+      ctx.strokeStyle = 'rgba(180, 145, 85, 0.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(220, 236); ctx.lineTo(580, 236); ctx.stroke();
+    }
+    function drawCleanGoldRing(ctx, cx, cy, radius, topLabel, mainVal, subTag = '', isHero = false) {
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fillStyle = isHero ? 'rgba(255, 255, 255, 0.75)' : 'rgba(255, 255, 255, 0.58)'; ctx.fill();
+      ctx.lineWidth = isHero ? 3.5 : 2.5; ctx.strokeStyle = isHero ? '#b49155' : 'rgba(180, 145, 85, 0.65)'; ctx.stroke();
+      ctx.textAlign = 'center'; ctx.fillStyle = '#475569'; ctx.font = isHero ? '800 24px Cairo, sans-serif' : '700 18px Cairo, sans-serif';
+      ctx.fillText(topLabel, cx, cy - (subTag ? 28 : 18));
+      ctx.fillStyle = '#a46b3e'; ctx.font = isHero ? '900 54px Cairo, sans-serif' : '900 32px Cairo, sans-serif';
+      ctx.fillText(String(mainVal), cx, cy + (subTag ? 26 : 30));
+      if (subTag) { ctx.fillStyle = '#64748b'; ctx.font = '700 17px Cairo, sans-serif'; ctx.fillText(subTag, cx, cy + 62); }
+      ctx.restore();
+    }
+    function drawWrappedLines(ctx, text, x, y, maxW, lh) {
+      const words = text.split(' '); let line = '', curY = y;
+      for (let i = 0; i < words.length; i++) {
+        const test = line + words[i] + ' ';
+        if (ctx.measureText(test).width > maxW && i > 0) { ctx.fillText(line.trim(), x, curY); line = words[i] + ' '; curY += lh; }
+        else line = test;
+      }
+      ctx.fillText(line.trim(), x, curY); return curY + lh;
+    }
+    function buildDynamicPromoMessage(headline) {
+      return `${headline} ✨\nتطبيق ديني مجاني بالكامل لوجه الله مخصص للذكر والاستغفار، يجمع بين العدّ الذكي، وفهم الأحاديث والأذكار باللهجة المصرية، ومتابعة الاستمرار اليومي في تجربة هادئة ومنظمة. 🤍\nشاركه مع من تحب ليكون عادة يومية ثابتة وباب خير وصدقة جارية.\n${APP_LINK}`;
+    }
+    function renderCanvasToUrl(drawFn) {
+      const c = document.createElement('canvas'); c.width = 800; c.height = 1000;
+      drawFn(c.getContext('2d')); return c.toDataURL('image/png');
+    }
+    async function urlToPngFile(dataUrl, filename) {
+      const res = await fetch(dataUrl); return new File([await res.blob()], filename, { type: 'image/png' });
+    }
+
+    let outShareText = '', outShareFiles = [], outShareUrls = [];
+    window.openFutureCard = async function(cfg) {
+      const p = window.getCurrentProfileObj(), userName = p?.name || 'مستخدم', dateStr = formattedTodayDate(), list = getActiveAzkar();
+      const images = []; outShareFiles = []; outShareUrls = [];
+      if (cfg.mode === 'counter' || cfg.mode === 'day') {
+        const sourceObj = cfg.mode === 'counter' ? ((p && p.days && p.days[dateKey(0)]) || {}) : ((p && p.days && p.days[cfg.dayKey]) || {});
+        const activeCircles = []; let sum = 0;
+        list.forEach(z => { const val = sourceObj[z.id] || 0; if (val > 0) { sum += val; activeCircles.push({ title: z.label, val }); } });
+        const chunks = activeCircles.length <= 4 ? [activeCircles] : [activeCircles.slice(0, 4), activeCircles.slice(4)];
+        const slotCoords = [[225, 365], [575, 365], [225, 555], [575, 555]];
+        chunks.forEach((group) => {
+          images.push(renderCanvasToUrl((ctx) => {
+            drawUnifiedCardShell(ctx, userName, dateStr);
+            if (group.length === 1) drawCleanGoldRing(ctx, 400, 395, 92, group[0].title, group[0].val);
+            else group.forEach((item, idx) => { const pos = slotCoords[idx] || [400, 395]; drawCleanGoldRing(ctx, pos[0], pos[1], 82, item.title, item.val); });
+            drawCleanGoldRing(ctx, 400, 775, 118, 'المجموع', sum, 'Total', true);
+          }));
+        });
+        outShareText = buildDynamicPromoMessage(`الحمد لله وصلت ${cfg.mode === 'day' ? `في يوم ${arabicWeekday(cfg.dayKey)}` : 'اليوم'} إلى إجمالي ${sum} بفضل تطبيق «ذِكر»`);
+      } else if (cfg.mode === 'streak') {
+        const streakVal = (p && p.streak && p.streak.count) || 0;
+        images.push(renderCanvasToUrl((ctx) => {
+          drawUnifiedCardShell(ctx, userName, dateStr);
+          ctx.save(); ctx.beginPath(); ctx.arc(400, 560, 195, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.58)'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#b49155'; ctx.stroke();
+          ctx.textAlign = 'center'; ctx.fillStyle = '#334155'; ctx.font = '800 28px Cairo, sans-serif'; ctx.fillText('الاستريك اليومي', 400, 442);
+          ctx.font = '78px Cairo, sans-serif'; ctx.fillText('🔥', 400, 550);
+          ctx.fillStyle = '#a46b3e'; ctx.font = '900 72px Cairo, sans-serif'; ctx.fillText(String(streakVal), 400, 662); ctx.restore();
+        }));
+        outShareText = buildDynamicPromoMessage(`الحمد لله حافظت على استريك ${streakVal} يوم 🔥 بفضل تطبيق «ذِكر»`);
+      } else if (cfg.mode === 'rank') {
+        const ord = ordinalArabic(cfg.pos), rankSentence = `في المركز ${ord} كأكثر شخص ${cfg.categoryLabel}`;
+        images.push(renderCanvasToUrl((ctx) => {
+          drawUnifiedCardShell(ctx, userName, dateStr);
+          drawCleanGoldRing(ctx, 400, 485, 152, 'المركز', `#${cfg.pos}`, ord, true);
+          ctx.fillStyle = '#1e293b'; ctx.font = '800 26px Cairo, sans-serif'; drawWrappedLines(ctx, rankSentence, 400, 725, 650, 42);
+        }));
+        outShareText = buildDynamicPromoMessage(`${rankSentence} في تطبيق «ذِكر»`);
+      } else if (cfg.mode === 'quote') {
+        images.push(renderCanvasToUrl((ctx) => {
+          drawUnifiedCardShell(ctx, userName, dateStr);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.8)'; ctx.strokeStyle = 'rgba(180, 145, 85, 0.55)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(68, 270, 664, 280, 22); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#a46b3e'; ctx.font = '800 21px Cairo, sans-serif'; ctx.fillText(`${cfg.tag}  •  ${cfg.src || ''}`, 400, 310);
+          ctx.fillStyle = '#0f172a'; ctx.font = '800 26px Cairo, sans-serif'; drawWrappedLines(ctx, cfg.quoteText, 400, 360, 605, 42);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.65)'; ctx.strokeStyle = 'rgba(15, 118, 110, 0.45)';
+          ctx.beginPath(); ctx.roundRect(68, 575, 664, 290, 22); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#0f766e'; ctx.font = '800 22px Cairo, sans-serif'; ctx.fillText('الشرح بالمصري', 400, 616);
+          ctx.fillStyle = '#334155'; ctx.font = '700 23px Cairo, sans-serif'; drawWrappedLines(ctx, cfg.egyptText, 400, 666, 605, 40);
+        }));
+        outShareText = buildDynamicPromoMessage(`${cfg.tag} عبر تطبيق «ذِكر»:\n${cfg.quoteText}\nالشرح بالمصري: ${cfg.egyptText}`);
+      } else {
+        images.push(renderCanvasToUrl((ctx) => {
+          drawUnifiedCardShell(ctx, userName, dateStr);
+          drawCleanGoldRing(ctx, 400, 485, 155, 'تطبيق', 'ذِكر', '2026', true);
+          ctx.fillStyle = '#1e293b'; ctx.font = '800 25px Cairo, sans-serif'; drawWrappedLines(ctx, 'اجعل ذكر الله عادة ثابتة وممتعة في أي وقت ومكان', 400, 725, 650, 40);
+        }));
+        outShareText = `تطبيق «ذِكر» هو تطبيق ديني مخصص للذكر يشجّعك على الاستغفار والمداومة اليومية.\n${APP_LINK}`;
+      }
+      outShareUrls = images;
+      document.getElementById('share-cards-container').innerHTML = images.map((src, i) => `
+        <img src="${src}" class="card-preview-img" alt="بطاقة ${i + 1}" />
+        <a href="${src}" download="dhikr-card-${i + 1}.png" class="btn btn-gold btn-sm" style="width:100%; margin-bottom:10px;">⬇️ حفظ البطاقة ${images.length > 1 ? (i + 1) : ''} في المعرض</a>
+      `).join('');
+      for (let i = 0; i < images.length; i++) outShareFiles.push(await urlToPngFile(images[i], `dhikr-card-${i + 1}.png`));
+      document.getElementById('share-modal').classList.add('show');
+    };
+    window.closeFutureShare = function() { document.getElementById('share-modal').classList.remove('show'); };
+
+    async function silentCopyClipboard(text) {
+      try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); return; } } catch {}
+      const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch {}
+      document.body.removeChild(ta);
+    }
+
+    window.sendFutureShare = async function() {
+      await silentCopyClipboard(outShareText);
+      if (navigator.share) {
+        try {
+          if (outShareFiles.length && (!navigator.canShare || navigator.canShare({ files: outShareFiles }))) {
+            await navigator.share({ title: 'تطبيق: ذِكر', text: outShareText, files: outShareFiles });
+            window.showNetToast("تم فتح مشاركة الصور والنص.", 3000);
+            return;
+          }
+        } catch (err) { if (err && err.name === 'AbortError') return; }
+        try {
+          await navigator.share({ title: 'تطبيق: ذِكر', text: outShareText });
+          window.showNetToast("تمت مشاركة النص — يمكنك حفظ البطاقة من زر الحفظ بالأعلى.", 4000);
+          return;
+        } catch (err) { if (err && err.name === 'AbortError') return; }
+      }
+      outShareUrls.forEach((dataUrl, idx) => {
+        const a = document.createElement('a'); a.href = dataUrl; a.download = `dhikr-card-${idx + 1}.png`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      });
+      window.showNetToast("تم نسخ النص وحفظ البطاقة في التنزيلات.", 4500);
+    };
+
+    window.copyTextValue = function(val, btnEl) {
+      silentCopyClipboard(val);
+      if (btnEl) { const old = btnEl.textContent; btnEl.textContent = 'تم النسخ ✓'; setTimeout(() => { btnEl.textContent = old; }, 1600); }
+    };
+    window.toggleDayDrawer = function(id) { const el = document.getElementById(id); if (el) el.classList.toggle('open'); };
+
+    window.goView = function(name, btn) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('view-' + name).classList.add('active');
+      if (btn) btn.classList.add('active');
+      if (name === 'news') {
+        const latest = (window.dhikrData.breakingNews || [])[0];
+        if (latest) { window.dhikrData.lastSeenNewsId = latest.id; window.persistLocal(); }
+      }
+      window.renderAll();
+      if (name === 'rank') window.syncAndRank();
+      if (name === 'news') window.loadBreakingNews();
+    };
+    window.openAccountView = function() {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('view-account').classList.add('active');
+      window.renderAll();
+    };
+    window.openTransferPage = function(type) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('view-' + type).classList.add('active');
+    };
+    window.flipSetting = function(key) { window.dhikrData.prefs[key] = !window.dhikrData.prefs[key]; window.persistLocal(); window.renderAll(); };
+    window.clearToday = function() { const p = window.getCurrentProfileObj(); if (!p) return; p.days[dateKey(0)] = {}; window.persistLocal(); window.renderAll(); };
+
+    function refreshZekrSelects() {
+      const list = getActiveAzkar(), gSel = document.getElementById('goal-zekr'), prevG = gSel.value;
+      gSel.innerHTML = list.map(z => `<option value="${z.id}">${z.label}</option>`).join('');
+      if (prevG && list.some(z => z.id === prevG)) gSel.value = prevG;
+    }
+
+    window.renderAll = function() {
+      const p = window.getCurrentProfileObj();
+      evalStreak(); updateClock(); updateSyncBadge(); refreshZekrSelects(); renderCharityList();
+      updateUnreadNewsBadge(window.dhikrData.breakingNews || []);
+      const list = getActiveAzkar();
+      document.getElementById('top-name').textContent = p?.name || 'حسابي';
+      document.getElementById('acc-email-text').textContent = p?.email || 'غير مسجل';
+      const gLabel = document.getElementById('acc-gender-label'); if (gLabel) gLabel.textContent = (p?.gender || 'male') === 'female' ? 'أنثى' : 'ولد';
+      document.getElementById('set-vib').classList.toggle('on', !!window.dhikrData.prefs.vib);
+      document.getElementById('set-snd').classList.toggle('on', !!window.dhikrData.prefs.snd);
+      document.getElementById('set-sync').classList.toggle('on', !!window.dhikrData.prefs.sync);
+      document.getElementById('set-rem3h').classList.toggle('on', !!window.dhikrData.prefs.rem3h);
+      document.getElementById('set-rem11pm').classList.toggle('on', !!window.dhikrData.prefs.rem11pm);
+      document.getElementById('set-newsNotif').classList.toggle('on', !!window.dhikrData.prefs.newsNotif);
+      document.getElementById('set-bigFont').classList.toggle('on', !!window.dhikrData.prefs.bigFont);
+      const tKey = dateKey(0), tObj = (p && p.days && p.days[tKey]) || {}, curZ = list[((p && p.idx) || 0) % list.length];
+      document.getElementById('cur-zekr-name').textContent = curZ.label;
+      document.getElementById('cur-zekr-count').textContent = (tObj[curZ.id] || 0).toLocaleString('ar-EG');
+      const dailyGoal = (p && p.dailyGoal) || 100, doneToday = getTodayTotalCount(), goalPct = Math.min(100, Math.round((doneToday / dailyGoal) * 100));
+      document.getElementById('home-daily-goal-num').textContent = dailyGoal.toLocaleString('ar-EG');
+      document.getElementById('home-today-done').textContent = doneToday.toLocaleString('ar-EG');
+      document.getElementById('home-goal-sub').textContent = dailyGoal.toLocaleString('ar-EG');
+      document.getElementById('home-goal-bar').style.width = `${goalPct}%`;
+      document.getElementById('streak-val').textContent = `${(p && p.streak && p.streak.count) || 0} يوم 🔥`;
+      const goalsArr = (p && p.streak && p.streak.goals) || [], todayProg = (p && p.streak && p.streak.progress && p.streak.progress[tKey]) || {};
+      document.getElementById('streak-goals').innerHTML = goalsArr.map(gItem => {
+        const z = list.find(x => x.id === gItem.zekrId) || list[0], done = todayProg[gItem.id] || 0, pct = Math.min(100, Math.round((done / gItem.target) * 100));
+        return `<div class="goal-item"><div style="flex:1;"><div class="goal-title"><span>${done >= gItem.target ? '✅' : '🎯'}</span><span>${z.label}</span><span style="font-size:0.78rem; color:var(--muted);">(${done}/${gItem.target})</span></div><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div></div><button class="mini-ctrl add" onclick="incGoal('${gItem.id}')">+1</button><button class="mini-ctrl" onclick="delGoal('${gItem.id}')">✕</button></div>`;
+      }).join('');
+      const daysBox = document.getElementById('days-list'), daysMap = (p && p.days) || {}, keys = Object.keys(daysMap).sort().reverse();
+      daysBox.innerHTML = keys.length ? keys.map((k, idx) => {
+        const obj = daysMap[k], wName = arabicWeekday(k); let sum = 0, rows = '';
+        list.forEach(z => { const val = obj[z.id] || 0; if (val > 0) { sum += val; rows += `<div class="d-line"><span>${z.label}</span><strong>${val}</strong></div>`; } });
+        if (!rows) rows = `<div class="d-line"><span>لا توجد أذكار مسجلة</span><strong>0</strong></div>`;
+        const drawerId = 'drawer-' + idx;
+        return `<div class="day-block"><button class="day-btn" onclick="toggleDayDrawer('${drawerId}')"><span>${wName}</span><span style="color:var(--cyan);">${sum.toLocaleString('ar-EG')}</span></button><div id="${drawerId}" class="day-drawer">${rows}<div class="d-total"><span>الإجمالي</span><span>${sum.toLocaleString('ar-EG')}</span></div><button class="btn btn-future" onclick="openFutureCard({ mode: 'day', dayKey: '${k}' })">مشاركة الإنجاز</button></div></div>`;
+      }).join('') : '<p style="font-size:0.86rem; color:var(--muted);">ابدأ بالتسبيح ليظهر سجل أيامك هنا.</p>';
+      applySavedTextOverridesToDom();
+      if (document.getElementById('view-azkar').classList.contains('active')) renderLib();
+      if (document.getElementById('view-rank').classList.contains('active')) renderRankBoards();
+      if (document.getElementById('view-news').classList.contains('active')) renderBreakingNews(window.dhikrData.breakingNews || []);
+    };
+
+    if (!navigator.onLine) window.showNetToast("أنت متصل بدون إنترنت — التطبيق يعمل أوفلاين.", 5000);
+    window.renderAll();
+    runScheduledReminderChecks();
+  </script>
+</body>
+</html>
